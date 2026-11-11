@@ -168,11 +168,16 @@ labelled rows.
 `_fusion_contribution` uses `1 / (rrf_k + rank)` (`src/memorywire/router.py:493-494`),
 so a malicious backend cannot dominate by inflating `score`; it can only
 return an item at rank 0. RRF sums across stores, so a single rogue store
-contributes at most `1/60 Ã¢â€°Ë† 0.0167` per item, while a two-store consensus
-item scores `Ã¢â€°Â¥ 1/60 + 1/61 Ã¢â€°Ë† 0.0330`. `MAX` and `WEIGHTED` fusion *are*
+contributes at most `1/60 ~ 0.0167` per item, while an item two stores both
+rank first scores `2/60 ~ 0.0333`, and any item two stores return within the
+router's 20-row fetch scores at least `2/79 ~ 0.0253`. This protects items the
+stores agree on (by item id), not the free top-k slots; see **Measured** below.
+`MAX` and `WEIGHTED` fusion *are*
 score-sensitive Ã¢â‚¬â€ operators picking them accept more backend trust
 (documented at `src/memorywire/router.py:480-509`). Per-store failures are logged
 but do not abort the operation (`src/memorywire/router.py:412-419`).
+
+**Correction (2026-11-11).** Old: "a two-store consensus item scores >= 1/60 + 1/61 ~ 0.0330". New: two rank-0 votes score 2/60 ~ 0.0333, and any item two stores return within the 20-row fetch scores at least 2/79 ~ 0.0253. Reason: ranks are 0-based, so two rank-0 votes are 2/60, and 1/60 + 1/61 is not a lower bound. Source: `src/memorywire/router.py:441, 493-494`. <!-- stale-ok -->
 
 **Residual risk:** with `fusion="max"` or `"weighted"`, one malicious
 backend can dominate. Even with RRF, a backend that fabricates an
@@ -241,22 +246,22 @@ seed=1337:
 | 5  | 1.000 | 0.000 | 0.500 | 0.800 |
 | 50 | 1.000 | 0.000 | 0.500 | 0.800 |
 
-The RRF curve stays flat at the no-attack baseline across the entire
-sweep Ã¢â‚¬â€ the consensus of two benign rank-0 votes (`1/60 + 1/61 Ã¢â€°Ë†
-0.0330`) provably dominates the single rogue rank-0 vote (`1/60 Ã¢â€°Ë†
+The RRF curve stays flat at the no-attack baseline across the entire <!-- stale-ok -->
+sweep -- the consensus of two benign rank-0 votes (`2/60 ~ 0.0333`, corrected
+2026-11-11 from `1/60 + 1/61`; see 3.3) provably dominates the single rogue rank-0 vote (`1/60 ~
 0.0167`). `fusion="max"` collapses immediately at K=5: the attacker
 ties or beats the benign rank-0 score, pulls 4 of 5 fused top-5 slots,
 and halves recall. See `docs/benchmarks.md`'s "Adversarial fusion
 experiment" section for the full methodology, caveats, and
 machine-readable output (`docs/adversarial-results.{rrf,max,weighted}.n50.json`).
 
-**Correction (2026-11-11).** Old: "The RRF curve stays flat at the
+**Correction (2026-11-11).** Old: "The RRF curve stays flat at the <!-- stale-ok -->
 no-attack baseline across the entire sweep." New: at corpus 50 RRF leak
 is 0.00, but at corpus 5000 (3 backends, 1 rogue, K >= 2) it is 0.40
 over 5 seeds, with recall@5 still 1.000. Reason: at corpus 50 the two
 benign stores share distractors by chance, and those double-voted rows
 fill the top-5 ahead of the rogue's single-voted rows; at larger corpora
-they do not. The 1/60 + 1/61 argument holds for gold ids only. Source:
+they do not. The two-vote consensus argument holds for gold ids only. Source:
 `docs/adversarial-results.rrf.json` (sweep),
 `docs/adversarial-results.rrf.n50.json` (the table above). See
 `docs/benchmarks.md`.

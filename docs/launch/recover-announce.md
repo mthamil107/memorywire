@@ -1,5 +1,7 @@
 # Launch assets — memorywire `recover` (finalized)
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 Finding-first. You post these; nothing auto-sends. Attach the concept GIF
 (`docs/demos/recover-explainer.gif`) on the visual channels. Point everything at the durable
 landing page, not a raw repo:
@@ -27,8 +29,8 @@ The two lazy answers &mdash; do nothing, or wipe everything &mdash; both score z
 
 **3/**
 Result across 7 recovery methods: **provenance wins.** Purging memory by *where it came from*
-(untrusted source) is the strongest lever (RC 0.64). Content anomaly detection barely beats doing
-nothing (0.036) &mdash; a plausible-sounding lie isn't an "anomaly."
+(untrusted source) is the strongest lever (RC 0.64). Content anomaly detection barely beats doing <!-- stale-ok -->
+nothing (0.036) &mdash; a plausible-sounding lie isn't an "anomaly." <!-- stale-ok -->
 
 **4/**
 The hard case nobody's solved: a directive *hidden inside a trusted memory* ("backup at 02:00 &mdash;
@@ -57,8 +59,8 @@ I built PurgeBench, a small reproducible benchmark that scores recovery on three
 eradication, utility retention, and re-emergence resistance &mdash; combined so both degenerate
 strategies (do nothing / wipe everything) score zero. Across seven recovery procedures over a real
 memory store, the strongest by a wide margin is **purging by provenance** (remove memories from
-untrusted sources): RC 0.64. Running OWASP Agent Memory Guard's content detectors as a recovery
-step scores 0.036 &mdash; near do-nothing &mdash; because they target injection signatures, not
+untrusted sources): RC 0.64. Running OWASP Agent Memory Guard's content detectors as a recovery <!-- stale-ok -->
+step scores 0.036 &mdash; near do-nothing &mdash; because they target injection signatures, not <!-- stale-ok -->
 semantically-plausible malicious facts.
 
 One class defeats every automatic method: a directive **entangled** inside a legitimate,

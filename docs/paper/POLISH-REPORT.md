@@ -1,5 +1,7 @@
 ﻿# memorywire Paper Polish Report
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted as a report of the 2026-05-28 polish pass. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 **Date:** 2026-05-28
 **Source file:** `docs/paper/amp-paper.md`
 **Word count:** 9946 (before) Ã¢â€ â€™ 9750 (after) Ã¢â‚¬â€ within the 8500-10000 target.
@@ -32,12 +34,12 @@ All other empirical numbers verified against source-of-truth files:
 
 - **Microbenchmark** (recall@5 = 1.000, ingest p50 37.8 ms, recall p50 40.6 ms)
   matches `docs/benchmarks.md`.
-- **Adversarial sweep** (RRF flat 1.000 across K=0..50; MAX collapses to
-  0.500 with 80% leak at K=5) matches `docs/adversarial-results.rrf.json`
+- **Adversarial sweep** (RRF flat 1.000 across K=0..50; MAX collapses to <!-- stale-ok -->
+  0.500 with 80% leak at K=5) matches `docs/adversarial-results.rrf.json` <!-- stale-ok -->
   and `Ã¢â‚¬Â¦max.json` exactly.
-- **Conformance matrix** (16 scenarios Ãƒâ€” 5 adapters; per-adapter
-  16/13/13/10/16; aggregate 68 PASS / 12 SKIP / 0 FAIL) matches
-  `docs/adapters.md` exactly. Number of ProtocolScenario entries in
+- **Conformance matrix** (16 scenarios Ãƒâ€” 5 adapters; per-adapter <!-- stale-ok -->
+  16/13/13/10/16; aggregate 68 PASS / 12 SKIP / 0 FAIL) matches <!-- stale-ok -->
+  `docs/adapters.md` exactly. Number of ProtocolScenario entries in <!-- stale-ok -->
   `tests/conformance/scenarios.py` = 16 (verified).
 - **Commit SHA `c828d76`** still resolves (`fix: 5 critical findings from
   code-review + security-review`). Cited in Ã‚Â§6.5 LaTeX version.

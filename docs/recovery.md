@@ -91,5 +91,8 @@ rec = Recoverer(memory, detectors=[PromptInjectionDetector()])
   way (surface it, let a human decide).
 - **Enumeration** in v0.1 reads the reference `SqliteVecStore`. Other adapters can pass records
   explicitly (`Recoverer(memory, records=[...])`) until a per-adapter enumerator lands.
+- **Merged rows.** Since commit d1ffe91 a merged row takes the least-trusted parent's `source`, so
+  `recover` reaches poison that was merged into a trusted row; it removes the benign text merged
+  with it too, because a merged row cannot be partly deleted.
 - Content detection alone does **not** catch semantic poison (see the PurgeBench results);
   provenance is the lever that works. Detectors here are advisory, layered on top.

@@ -1,5 +1,7 @@
 # Twitter / X launch thread
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 Substitute `<ARXIV_ID>` with the real `2605.NNNNN` before posting.
 Substitute `<HN_URL>` with the Show HN URL once it's live.
 
@@ -37,7 +39,7 @@ Designed to compose with what you ship, not compete with it.
 Empirical numbers in the paper:
 
 â€¢ Microbench: recall@5 = 1.000 / ingest p50 37.8 ms / recall p50 40.6 ms
-â€¢ Conformance: 16 scenarios Ã— 5 adapters â†’ 68/12/0 PASS/SKIP/FAIL
+â€¢ Conformance: 16 scenarios Ã— 5 adapters â†’ 68/12/0 PASS/SKIP/FAIL <!-- stale-ok -->
 â€¢ Preliminary LongMemEval + LoCoMo numbers in Â§5.6
 ```
 
@@ -89,7 +91,7 @@ Headline: every agent-memory framework today stores memories in its own format, 
 
 ### 3/3
 ```
-Code + datasets + threat model + 16-scenario conformance suite: https://github.com/mthamil107/memorywire
+Code + datasets + threat model + 16-scenario conformance suite: https://github.com/mthamil107/memorywire <!-- stale-ok -->
 
 Show HN: <HN_URL>
 

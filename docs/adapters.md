@@ -82,38 +82,45 @@ the full list of spec-gap notes.
 
 ## Conformance matrix
 
-16 protocol scenarios from `tests/conformance/scenarios.py`, evaluated
+18 protocol scenarios from `tests/conformance/scenarios.py`, plus two
+adapter-type checks in `tests/conformance/test_conformance.py`, evaluated
 against every shipped adapter. The suite is the empirical evidence that
 the `MemoryStore` Protocol is in fact vendor-neutral: the same setup +
 action + predicate runs against the SQLite reference implementation and
 the four backend-mocked adapters.
 
-Legend: Ã¢Å“â€¦ = passes; Ã¢ÂÂ­ = SKIPPED for a documented adapter limitation
+Legend: ✅ = passes; ⏭ = SKIPPED for a documented adapter limitation
 (see `tests/conformance/conftest.py::SKIP_OVERRIDES` and the per-adapter
-module docstrings for the spec-gap notes referenced below); Ã¢ÂÅ’ = fails.
+module docstrings for the spec-gap notes referenced below). No cell fails.
 
-| Scenario                              | sqlite-vec | mem0 | letta | cognee | pgvector |
-| ------------------------------------- | :--------: | :--: | :---: | :----: | :------: |
-| basic_remember_recall                 |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| remember_recall_by_user_filter        |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢ÂÂ­   |   Ã¢ÂÂ­   |    Ã¢Å“â€¦    |
-| type_filter                           |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| forget_by_ids                         |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢ÂÂ­   |    Ã¢Å“â€¦    |
-| forget_no_scope_raises                |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| expire_empty_policy_raises            |     Ã¢Å“â€¦     |  Ã¢ÂÂ­  |  Ã¢ÂÂ­   |   Ã¢ÂÂ­   |    Ã¢Å“â€¦    |
-| expire_empty_policy_object_raises     |     Ã¢Å“â€¦     |  Ã¢ÂÂ­  |  Ã¢ÂÂ­   |   Ã¢ÂÂ­   |    Ã¢Å“â€¦    |
-| expire_by_age                         |     Ã¢Å“â€¦     |  Ã¢ÂÂ­  |  Ã¢Å“â€¦   |   Ã¢ÂÂ­   |    Ã¢Å“â€¦    |
-| merge_keep_canonical                  |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢ÂÂ­   |    Ã¢Å“â€¦    |
-| approval_required_pending             |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| capabilities_declared                 |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| health_returns_status                 |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| isinstance_protocol                   |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| recall_returns_score_metadata         |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| fresher_than_days_filter              |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| multi_remember_then_recall            |     Ã¢Å“â€¦     |  Ã¢Å“â€¦  |  Ã¢Å“â€¦   |   Ã¢Å“â€¦   |    Ã¢Å“â€¦    |
-| **pass / skip**                       | **16 / 0** | **13 / 3** | **13 / 3** | **10 / 6** | **16 / 0** |
+| Scenario | sqlite-vec | mem0 | letta | cognee | pgvector |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| `basic_remember_recall` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `remember_recall_by_user_filter` | ✅ | ✅ | ⏭ | ⏭ | ✅ |
+| `type_filter` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `forget_by_ids` | ✅ | ✅ | ✅ | ⏭ | ✅ |
+| `forget_no_scope_raises` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `expire_empty_policy_raises` | ✅ | ⏭ | ⏭ | ⏭ | ✅ |
+| `expire_empty_policy_object_raises` | ✅ | ⏭ | ⏭ | ⏭ | ✅ |
+| `expire_by_age` | ✅ | ⏭ | ✅ | ⏭ | ✅ |
+| `merge_keep_canonical` | ✅ | ✅ | ✅ | ⏭ | ✅ |
+| `approval_required_pending` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `capabilities_declared` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `health_returns_status` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `isinstance_protocol` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `recall_returns_score_metadata` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `fresher_than_days_filter` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `multi_remember_then_recall` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `untrusted_source_survives_consolidation_and_merge_then_forget_by_source` | ✅ | ✅ | ✅ | ⏭ | ✅ |
+| `merge_content_records_parent_lineage` | ✅ | ✅ | ⏭ | ✅ | ✅ |
+| `test_store_is_a_memory_store` (adapter-type check) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `test_capabilities_are_strings` (adapter-type check) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **pass / skip** | **20 / 0** | **17 / 3** | **16 / 4** | **13 / 7** | **20 / 0** |
 
-Aggregate: **PASS 68 / SKIP 12 / FAIL 0** out of 80 cells (16 scenarios Ãƒâ€”
-5 adapters). Every non-skipped cell passes.
+Aggregate: **PASS 86 / SKIP 14 / FAIL 0** out of 100 cells (20 checks × 5
+adapters). Every non-skipped cell passes.
+
+*Updated 2026-11-11: was 16 × 5 = 80 cells, PASS 68 / SKIP 12 / FAIL 0, which counted the 16 scenarios only (the two adapter-type checks ran and passed but were not counted). Two provenance scenarios were added in commit d1ffe91. Source: `tests/conformance/scenarios.py` and `pytest tests/conformance -rA` (86 passed, 14 skipped).* <!-- stale-ok -->
 
 ### Documented skip reasons
 
@@ -138,3 +145,10 @@ Aggregate: **PASS 68 / SKIP 12 / FAIL 0** out of 80 cells (16 scenarios Ãƒâ�
   deletes (and the operations that depend on them Ã¢â‚¬â€ expire-forget and
   merge-then-drop) are no-ops. **v0.2 should require backends to surface
   a stable per-record id from their write primitive.**
+* **cognee, `untrusted_source_survives_consolidation_and_merge_then_forget_by_source`**
+  -- Cognee's `forget` accepts only `{'data_id': <uuid>}` filters, so a
+  source-filtered forget is not expressible on this backend. The merged
+  row's source is covered by `tests/unit/store/test_cognee_adapter.py`.
+* **letta, `merge_content_records_parent_lineage`** -- Letta stores metadata
+  as `amp_kv:<key>=<value>` string tags, so the `merged_from` list
+  round-trips as a string: lineage is recorded, but lossy.

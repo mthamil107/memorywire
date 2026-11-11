@@ -68,6 +68,12 @@ changes may land between minor versions per the spec evolution policy in
 - Adversarial-fusion benchmark now sweeps corpus size (50, 200, 1000, 5000) over 5 seeds. The
   earlier "RRF leak 0%" result held only at corpus 50; at corpus 5000 RRF leaks 0.40 with recall@5
   unchanged. Old files kept as `docs/adversarial-results.*.n50.json`; see `docs/benchmarks.md`.
+- Paper revision (prepared for arXiv, not yet submitted), README and docs corrected to the new
+  adversarial-fusion sweep, the router quorum and its limits, the merge-provenance fixes, the
+  100-cell conformance matrix (18 scenarios plus two adapter-type checks) and the current PurgeBench
+  figures; every changed number is listed in
+  [`docs/paper/REVISION-v5.md`](docs/paper/REVISION-v5.md). Encoding damage repaired in
+  `docs/benchmarks.md` and `docs/index.md`.
 
 ## [0.5.0] - 2026-08-10
 

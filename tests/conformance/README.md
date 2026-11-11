@@ -2,8 +2,9 @@
 
 This suite parametrizes the SAME set of protocol scenarios across every
 `MemoryStore` adapter that ships in `amp.store`. It is the "vendor
-neutrality claim" evidence the paper refers to: 18 scenarios × 5
-adapters = 90 cells, where every non-skipped cell must pass.
+neutrality claim" evidence the paper refers to: 18 scenarios plus two
+adapter-type checks (20 checks) × 5 adapters = 100 cells, where every
+non-skipped cell must pass (currently 86 pass, 14 skip, 0 fail).
 
 ## What it tests
 

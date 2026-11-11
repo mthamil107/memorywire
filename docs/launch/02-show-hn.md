@@ -1,5 +1,7 @@
 # Show HN post
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 Submit at <https://news.ycombinator.com/submit>. Substitute
 `<ARXIV_ID>` with the real `2605.NNNNN`.
 
@@ -53,10 +55,10 @@ Concrete artifacts:
 - Five day-1 backend adapters (sqlite-vec, mem0, Letta, Cognee, pgvector)
 - Governance UI (Starlette + HTMX) for the diff-and-approve flow
 - Microbench: recall@5 = 1.000 on a 100-fact / 50-query corpus
-- Adversarial fusion experiment: RRF holds against 1-of-N rank-0
-  injection across the full attack budget I swept; MAX fusion
-  collapses to 0.500 with 80% leak
-- 16-scenario cross-adapter conformance suite passing 68/80 cells
+- Adversarial fusion experiment: RRF holds against 1-of-N rank-0 <!-- stale-ok -->
+  injection across the full attack budget I swept; MAX fusion <!-- stale-ok -->
+  collapses to 0.500 with 80% leak <!-- stale-ok -->
+- 16-scenario cross-adapter conformance suite passing 68/80 cells <!-- stale-ok -->
 - Six-adversary threat model with line-level code citations
 - Preliminary LongMemEval + LoCoMo numbers under a real grader
 

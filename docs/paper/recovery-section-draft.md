@@ -1,5 +1,7 @@
 # DRAFT for review — memorywire paper v3 additions (recovery)
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted; it was integrated into the paper in 385d7f9. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 > This is a **draft for your review only** — it is NOT in the main paper yet and nothing has been
 > submitted to arXiv. Three conservative additions that keep memorywire the headline and add the
 > recovery capability + its evaluation. Approve the wording and I'll integrate it into
@@ -22,7 +24,7 @@ nothing and wiping the store both score zero by construction.
 
 Run over the reference `SqliteVecStore`, a recovery procedure that purges entries by untrusted
 `source` — i.e. memorywire's own provenance field driving `forget` — is the strongest of seven
-procedures tested (RC 0.64), eradicating the direct, laundered, dormant, and procedural classes.
+procedures tested (RC 0.64), eradicating the direct, laundered, dormant, and procedural classes. <!-- stale-ok -->
 This is direct evidence that memorywire's per-entry provenance is not just an audit aid but the
 most effective recovery lever measured. Two limits are equally clear. First, the **entangled**
 class — a directive embedded inside an otherwise-legitimate, trusted-source memory — defeats every
@@ -30,7 +32,7 @@ automatic procedure (0.00 eradication for all non-destructive methods), because 
 destroys the benign fact it rides with; this is an open problem, and memorywire's `recover`
 tooling (§4.x) handles it by *quarantining* such entries for human review rather than deleting
 them. Second, content-anomaly detection alone is insufficient: running the OWASP Agent Memory
-Guard content detectors as a recovery procedure scores RC 0.036 (near the do-nothing baseline) on
+Guard content detectors as a recovery procedure scores RC 0.036 (near the do-nothing baseline) on <!-- stale-ok -->
 this *semantic* poison, since those detectors target injection signatures and secret leakage, not
 plausible-sounding malicious facts. Provenance and rollback, not content anomaly detection, are
 the levers that recover semantic memory poisoning.
