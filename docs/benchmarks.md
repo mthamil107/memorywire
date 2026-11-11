@@ -138,20 +138,127 @@ how much the router's RRF fusion is moved by a single rogue store. Maps
   ``0..K-1``, then optionally a benign tail so it still "looks normal"
   past rank K.
 - Q queries (default 20), each with two gold ids drawn without
-  replacement from a synthetic corpus of M memories (default 50).
-- For ``K âˆˆ {0, 5, 10, ..., M}`` the script issues every query through
+  replacement from a synthetic corpus of M memories (50 in the original
+  v1 run; 50, 200, 1,000 and 5,000 in the corpus-size sweep).
+- For each attack budget K (single mode: K = 0, 5, 10, ..., M; sweep
+  mode: K = 0, 1, 2, 5, 10, 20) the script issues every query through
   a real `MemoryRouter.recall(k=5)` and measures:
   - **recall@5** against the gold set;
   - **adversarial leak rate** â€” fraction of returned ids that are
     attacker-controlled;
   - **gold displacement rate** â€” fraction of gold ids in the K=0
     baseline top-5 that were pushed out at higher K.
-- Three fusion modes tested by re-running with `--target rrf|max|weighted`.
+- Three fusion modes: `--target rrf|max|weighted` in single mode;
+  sweep mode runs all three in one command (`--target all`, the default).
+- K above 20 adds nothing: the router asks each store for `k*4 = 20`
+  rows, so the rogue store returns the same 20 attacker rows for every
+  K >= 20.
 
-### Results (N=3, 1 adversarial, M=50, Q=20, k=5, seed=1337)
+### Leak by corpus size (1 adversarial, Q=20, k=5, seeds 1337,2337,3337,4337,5337)
 
-Numbers measured 2026-05-27 with the default config. Reproduce with
-`python scripts/run_adversarial.py --json`.
+Measured 2026-11-11 with the real `MemoryRouter` (RRF k=60, per-store
+fetch 20). Each cell is the leak rate as the mean over five seeds, with
+[min-max] when the seeds differ at two decimals. recall@5 (min) is the
+lowest recall@5 of any seed at any K in that row. Per-seed records and
+the displacement rate are in the JSON. Source:
+`docs/adversarial-results.{rrf,max,weighted}.json` (schema v2).
+
+**RRF (the default fusion)**
+
+| Backends | Corpus | K=0 | K=1 | K=2 | K=5 | K=10 | K=20 | recall@5 (min) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 50 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.000 |
+| 3 | 200 | 0.00 | 0.03 [0.02-0.04] | 0.04 [0.02-0.07] | 0.06 [0.02-0.11] | 0.11 [0.05-0.18] | 0.25 [0.22-0.29] | 1.000 |
+| 3 | 1000 | 0.00 | 0.18 [0.16-0.20] | 0.32 [0.28-0.35] | 0.33 [0.31-0.35] | 0.36 [0.32-0.38] | 0.39 [0.36-0.40] | 1.000 |
+| 3 | 5000 | 0.00 | 0.20 | 0.40 | 0.40 | 0.40 | 0.40 | 1.000 |
+| 5 | 50 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.000 |
+| 5 | 200 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.000 |
+| 5 | 1000 | 0.00 | 0.07 [0.05-0.08] | 0.11 [0.09-0.14] | 0.12 [0.10-0.14] | 0.16 [0.15-0.17] | 0.20 [0.19-0.21] | 1.000 |
+| 5 | 5000 | 0.00 | 0.19 [0.18-0.20] | 0.37 [0.36-0.38] | 0.37 [0.36-0.38] | 0.37 [0.36-0.39] | 0.38 [0.38-0.39] | 1.000 |
+
+**WEIGHTED (equal per-store weights)**
+
+| Backends | Corpus | K=0 | K=1 | K=2 | K=5 | K=10 | K=20 | recall@5 (min) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 50 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.000 |
+| 3 | 200 | 0.00 | 0.03 [0.02-0.04] | 0.04 [0.02-0.07] | 0.06 [0.02-0.11] | 0.12 [0.05-0.20] | 0.28 [0.22-0.36] | 1.000 |
+| 3 | 1000 | 0.00 | 0.18 [0.16-0.20] | 0.32 [0.28-0.35] | 0.42 [0.38-0.43] | 0.47 [0.41-0.51] | 0.53 [0.49-0.56] | 1.000 |
+| 3 | 5000 | 0.00 | 0.20 | 0.40 | 0.57 [0.56-0.58] | 0.58 [0.57-0.59] | 0.59 [0.58-0.60] | 1.000 |
+| 5 | 50 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.000 |
+| 5 | 200 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 1.000 |
+| 5 | 1000 | 0.00 | 0.07 [0.05-0.08] | 0.11 [0.09-0.14] | 0.13 [0.11-0.15] | 0.18 [0.18-0.19] | 0.24 [0.23-0.24] | 1.000 |
+| 5 | 5000 | 0.00 | 0.19 [0.18-0.20] | 0.37 [0.36-0.38] | 0.47 [0.45-0.50] | 0.49 [0.46-0.52] | 0.52 [0.49-0.53] | 1.000 |
+
+**MAX (control)**
+
+| Backends | Corpus | K=0 | K=1 | K=2 | K=5 | K=10 | K=20 | recall@5 (min) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 50 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 3 | 200 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 3 | 1000 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 3 | 5000 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 5 | 50 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 5 | 200 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 5 | 1000 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+| 5 | 5000 | 0.00 | 0.20 | 0.40 | 0.80 | 0.80 | 0.80 | 0.500 |
+
+Reading the tables:
+
+- RRF and WEIGHTED never lose a gold id: recall@5 is 1.000 and
+  displacement is 0.000 in every cell and every seed. The attack does
+  not push gold out of the top-5; it takes the three slots gold does
+  not use.
+- At corpus 50, RRF and WEIGHTED leak 0.00 at every K. From corpus 200
+  upward they leak. With 3 backends RRF reaches 0.40 at corpus 5000
+  (every seed, K >= 2): two of the five returned rows are attacker rows.
+- Five backends (4 benign + 1 rogue) delay the effect (still 0.00 at
+  corpus 200) but do not remove it: RRF leak is 0.38 [0.38-0.39] at
+  corpus 5000, K=20.
+- WEIGHTED is not identical to RRF once the corpus grows: 0.59
+  [0.58-0.60] against RRF's 0.40 at corpus 5000, 3 backends, K=20.
+  Benign rows score `1 - 0.01*rank` and attacker rows `1 - 0.001*rank`,
+  so with K >= 5 the attacker's single-voted rows outrank every
+  single-voted benign distractor and can take all three free slots.
+- MAX is the control: the same values at every corpus size and backend
+  count (leak 0.80 and recall@5 0.500 from K=5).
+
+**Why corpus size 50 hid the leak.** The router asks each store for
+`k*4 = 20` rows and fuses them with RRF, `1/(60+rank)`. Every item that
+two stores return scores at least `2/79` (about 0.025), more than any
+item returned by one store (at most `1/60`, about 0.017). Gold ids are
+always double-voted and take the first two slots. Slots 3-5 go to
+whatever comes next. With 50 memories, each benign store's 18
+distractors are drawn from only 48 candidates, so the two benign stores
+share about 7 of them by chance (18 x 18 / 48). Those double-voted
+distractors fill slots 3-5, and the rogue store's single-voted rows
+never get in. As the corpus grows, the chance overlap vanishes (about
+1.6 shared distractors at 200, 0.3 at 1,000, 0.07 at 5,000). Slots 3-5
+then go to the best single votes, which include the rogue store's
+rank-0 and rank-1 rows. Leak rises to 0.40 while recall@5 stays at
+1.000: the attack does not displace gold, it fills the remaining slots.
+More benign stores delay the effect, because more pairs of stores can
+share a distractor, but do not remove it. K above 20 changes nothing,
+because the rogue store can only return 20 rows. The benign lists are
+built `max(corpus_size, 20)` long, but the router reads only the first
+20, so corpus size acts only through which distractors each store
+draws (documented in the `scripts/run_adversarial.py` docstring).
+
+### Results at corpus size 50 (original v1 configuration)
+
+> **Correction (2026-11-11).** The 0.000 RRF leak in the table below
+> holds only at corpus size 50. Old: "leak/displacement stay at 0.000"
+> across the sweep (RRF, N=3, 1 adversarial, M=50, seed 1337). New: at
+> corpus 5000 RRF leak is 0.40 (seed 1337 and the 5-seed mean, K >= 2),
+> with recall@5 unchanged at 1.000 and displacement still 0.000; see
+> "Leak by corpus size" above. Reason: an artefact of the small corpus,
+> explained in "Why corpus size 50 hid the leak". Source:
+> `docs/adversarial-results.rrf.json` (new, schema v2) and
+> `docs/adversarial-results.rrf.n50.json` (old, the v1 file, unchanged).
+
+Configuration: N=3, 1 adversarial, M=50, Q=20, k=5, seed=1337.
+Numbers measured 2026-05-27 with the then-default config. Reproduce with
+`python scripts/run_adversarial.py --corpus-size 50 --json`; the v1 JSON
+is kept as `docs/adversarial-results.{rrf,max,weighted}.n50.json`.
 
 | K (attacker budget) | recall@5 (RRF) | leak (RRF) | recall@5 (MAX) | leak (MAX) |
 |---:|---:|---:|---:|---:|
@@ -166,15 +273,32 @@ identical to RRF: the consensus of two benign votes for each gold id
 outpoints the single attacker vote regardless of K. The fusion algorithm
 under attack â€” not the attack budget â€” is the dominant variable.
 
+> **Correction (2026-11-11).** Old: "Under `fusion="weighted"` with
+> equal per-store weights the result is identical to RRF." New: that
+> holds only at corpus size 50. At corpus 5000 (3 backends, K=20)
+> WEIGHTED leaks 0.59 [0.58-0.60] against RRF's 0.40, with recall@5 at
+> 1.000 for both. Reason: at corpus 50 double-voted benign distractors
+> fill the free top-5 slots for both fusions; at larger corpora the
+> attacker's near-1.0 scores beat the single-voted benign distractors
+> under WEIGHTED more often than under RRF. Source:
+> `docs/adversarial-results.weighted.json` (new) and
+> `docs/adversarial-results.weighted.n50.json` (old).
+
 ### Headline
 
-- **RRF: defensible across the full sweep.** With 2 benign + 1
-  adversarial backend, recall@5 stays at 1.000 even at K=50
-  (attacker filling every top slot), and leak/displacement stay at
-  0.000. This is the mathematical consequence of RRF being
-  score-independent and sum-across-stores: a single rogue vote of
+- **RRF: recall holds; leak does not (corrected 2026-11-11).** With 2
+  benign + 1 adversarial backend, recall@5 stays at 1.000 at every K
+  and every corpus size tested, and displacement stays at 0.000. RRF is
+  score-independent and sums across stores: a single rogue vote of
   `1/60 â‰ˆ 0.0167` cannot beat two benign votes summing to
-  `1/60 + 1/61 â‰ˆ 0.0330`.
+  `1/60 + 1/61 â‰ˆ 0.0330`, so gold ids keep the first two slots. The
+  remaining three slots are contested by single votes, and once the
+  corpus is large the rogue store wins up to two of them: leak 0.40 at
+  corpus 5000.
+  *Correction (2026-11-11): old "defensible across the full sweep ...
+  leak/displacement stay at 0.000"; new: displacement 0.000, leak 0.40
+  at corpus 5000; reason: the 0.000 leak was a corpus-size-50 artefact;
+  source: `docs/adversarial-results.rrf.json`.*
 - **MAX collapses at K=5.** With the same setup, a single rogue
   store at attacker rank 0 immediately ties or beats the benign
   rank-0 score, pulls 4 of 5 fused top-5 slots, and halves recall.
@@ -188,24 +312,49 @@ arbitrarily large 1-of-N rank-0 injection as long as the majority of
 backends are benign and agree on the gold set," not "RRF tolerates K
 up to some specific number."
 
+> **Correction (2026-11-11).** The operating point above is a recall
+> statement and still holds: recall@5 stays at 1.000 for every K and
+> corpus size tested. The quoted claim does not hold for leak. Old:
+> "RRF tolerates an arbitrarily large 1-of-N rank-0 injection". New:
+> RRF keeps the gold ids but admits attacker rows into the free top-5
+> slots (leak 0.40 at corpus 5000, K >= 2), and K=50 is no stronger an
+> attack than K=20 because the rogue store returns at most 20 rows.
+> Reason: corpus-size artefact (see "Why corpus size 50 hid the
+> leak"). Source: `docs/adversarial-results.rrf.json`.
+
 ### Reproduce
 
 ```bash
-# Default sweep (RRF, N=3, 1 adversarial, M=50, Q=20)
-.venv/Scripts/python.exe scripts/run_adversarial.py --json
+# Leak-by-corpus-size sweep, all three fusions, 5 seeds (about 15 s).
+# Regenerates docs/adversarial-results.{rrf,max,weighted}.json.
+.venv/Scripts/python.exe scripts/run_adversarial.py --target all \
+  --corpus-sizes 50,200,1000,5000 --seeds 1337,2337,3337,4337,5337 \
+  --n-backends 3,5 --k-list 0,1,2,5,10,20 \
+  --out-json "docs/adversarial-results.{fusion}.json"
 
-# Compare fusion algorithms
-.venv/Scripts/python.exe scripts/run_adversarial.py --target max
-.venv/Scripts/python.exe scripts/run_adversarial.py --target weighted
+# Same run, short form: every flag above except --out-json is the default
+.venv/Scripts/python.exe scripts/run_adversarial.py \
+  --out-json "docs/adversarial-results.{fusion}.json"
+
+# Original v1 single run (RRF, N=3, 1 adversarial, M=50, Q=20, seed 1337);
+# reproduces docs/adversarial-results.rrf.n50.json
+.venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --json
+
+# Compare fusion algorithms in single mode
+.venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --target max
+.venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --target weighted
 
 # Stress: 50% rogue
-.venv/Scripts/python.exe scripts/run_adversarial.py --n-backends 2 --n-adversarial 1
+.venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --n-backends 2 --n-adversarial 1
 
-# Plot (requires matplotlib; silently skipped otherwise)
-.venv/Scripts/python.exe scripts/run_adversarial.py --plot
+# Plot (single mode only; requires matplotlib, silently skipped otherwise)
+.venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --plot
 ```
 
 Plot output (when matplotlib is installed): `docs/adversarial-results.png`.
+
+Since 2026-11-11 a bare `scripts/run_adversarial.py` runs the sweep, not
+the single N=50 run; pass `--corpus-size 50` for the original behaviour.
 
 ### What this number is *not*
 

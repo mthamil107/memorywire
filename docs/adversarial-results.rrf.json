@@ -1,63 +1,3731 @@
 {
-  "attack_budget_step": 5,
-  "corpus_size": 50,
-  "displacement": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0
+  "benign_list_len": "max(corpus_size, 20); router reads only the first 20",
+  "cells": [
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 50,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.04,
+        "mean": 0.026000000000000002,
+        "min": 0.02,
+        "per_seed": [
+          0.04,
+          0.02,
+          0.02,
+          0.030000000000000006,
+          0.02
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.07,
+        "mean": 0.042,
+        "min": 0.02,
+        "per_seed": [
+          0.07,
+          0.04,
+          0.02,
+          0.06000000000000001,
+          0.02
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.11000000000000001,
+        "mean": 0.05800000000000001,
+        "min": 0.02,
+        "per_seed": [
+          0.08,
+          0.05,
+          0.02,
+          0.11000000000000001,
+          0.030000000000000006
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.18,
+        "mean": 0.11000000000000001,
+        "min": 0.05,
+        "per_seed": [
+          0.15,
+          0.07,
+          0.1,
+          0.18,
+          0.05
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.29000000000000004,
+        "mean": 0.254,
+        "min": 0.22000000000000003,
+        "per_seed": [
+          0.28,
+          0.22000000000000003,
+          0.25,
+          0.29000000000000004,
+          0.23000000000000004
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 200,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.2,
+        "mean": 0.184,
+        "min": 0.16,
+        "per_seed": [
+          0.16,
+          0.2,
+          0.19,
+          0.18,
+          0.19
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.35,
+        "mean": 0.32,
+        "min": 0.28,
+        "per_seed": [
+          0.28,
+          0.34,
+          0.35,
+          0.31,
+          0.32
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.35,
+        "mean": 0.33399999999999996,
+        "min": 0.31,
+        "per_seed": [
+          0.31,
+          0.34,
+          0.35,
+          0.33,
+          0.34
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.38,
+        "mean": 0.362,
+        "min": 0.32,
+        "per_seed": [
+          0.32,
+          0.38,
+          0.38,
+          0.35,
+          0.38
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.4,
+        "mean": 0.39,
+        "min": 0.36,
+        "per_seed": [
+          0.36,
+          0.4,
+          0.4,
+          0.39,
+          0.4
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.08,
+        "mean": 0.066,
+        "min": 0.05,
+        "per_seed": [
+          0.06000000000000001,
+          0.08,
+          0.06000000000000001,
+          0.08,
+          0.05
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.14,
+        "mean": 0.11000000000000001,
+        "min": 0.09,
+        "per_seed": [
+          0.1,
+          0.12000000000000002,
+          0.1,
+          0.14,
+          0.09
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.14,
+        "mean": 0.12200000000000003,
+        "min": 0.1,
+        "per_seed": [
+          0.13,
+          0.13,
+          0.11000000000000001,
+          0.14,
+          0.1
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.17,
+        "mean": 0.164,
+        "min": 0.15,
+        "per_seed": [
+          0.16,
+          0.15,
+          0.17,
+          0.17,
+          0.17
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 1000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.21000000000000002,
+        "mean": 0.20400000000000001,
+        "min": 0.19,
+        "per_seed": [
+          0.21000000000000002,
+          0.19,
+          0.21000000000000002,
+          0.21000000000000002,
+          0.2
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.2,
+        "mean": 0.2,
+        "min": 0.2,
+        "per_seed": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.4,
+        "mean": 0.4,
+        "min": 0.4,
+        "per_seed": [
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.4,
+        "mean": 0.4,
+        "min": 0.4,
+        "per_seed": [
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.4,
+        "mean": 0.4,
+        "min": 0.4,
+        "per_seed": [
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.4,
+        "mean": 0.4,
+        "min": 0.4,
+        "per_seed": [
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4
+        ]
+      },
+      "n_backends": 3,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 0,
+      "leak": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 1,
+      "leak": {
+        "max": 0.2,
+        "mean": 0.192,
+        "min": 0.18,
+        "per_seed": [
+          0.2,
+          0.19,
+          0.18,
+          0.19,
+          0.2
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 2,
+      "leak": {
+        "max": 0.38,
+        "mean": 0.366,
+        "min": 0.36,
+        "per_seed": [
+          0.38,
+          0.37,
+          0.36,
+          0.36,
+          0.36
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 5,
+      "leak": {
+        "max": 0.38,
+        "mean": 0.368,
+        "min": 0.36,
+        "per_seed": [
+          0.38,
+          0.37,
+          0.36,
+          0.36,
+          0.37
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 10,
+      "leak": {
+        "max": 0.39,
+        "mean": 0.374,
+        "min": 0.36,
+        "per_seed": [
+          0.39,
+          0.37,
+          0.38,
+          0.36,
+          0.37
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "corpus_size": 5000,
+      "displacement": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "k_attack": 20,
+      "leak": {
+        "max": 0.39,
+        "mean": 0.384,
+        "min": 0.38,
+        "per_seed": [
+          0.39,
+          0.38,
+          0.39,
+          0.38,
+          0.38
+        ]
+      },
+      "n_backends": 5,
+      "recall_at_5": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "command": "scripts/run_adversarial.py --target all --corpus-sizes 50,200,1000,5000 --seeds 1337,2337,3337,4337,5337 --n-backends 3,5 --k-list 0,1,2,5,10,20",
+  "corpus_sizes": [
+    50,
+    200,
+    1000,
+    5000
   ],
   "fusion": "rrf",
   "k_attack": [
     0,
+    1,
+    2,
     5,
     10,
-    15,
-    20,
-    25,
-    30,
-    35,
-    40,
-    45,
-    50
+    20
   ],
-  "leak": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0
-  ],
+  "legacy_n50_file": "docs/adversarial-results.rrf.n50.json",
   "n_adversarial": 1,
-  "n_backends": 3,
-  "n_queries": 20,
-  "operating_point_k": 50,
-  "operating_point_recall": 1.0,
-  "recall_at_5": [
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0,
-    1.0
+  "n_backends": [
+    3,
+    5
   ],
-  "seed": 1337
+  "n_queries": 20,
+  "router": {
+    "per_store_fetch": 20,
+    "recall_k": 5,
+    "rrf_k": 60
+  },
+  "runs": [
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 50,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.04,
+        0.07,
+        0.08,
+        0.15,
+        0.28
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.02,
+        0.04,
+        0.05,
+        0.07,
+        0.22000000000000003
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.02,
+        0.02,
+        0.02,
+        0.1,
+        0.25
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.030000000000000006,
+        0.06000000000000001,
+        0.11000000000000001,
+        0.18,
+        0.29000000000000004
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.02,
+        0.02,
+        0.030000000000000006,
+        0.05,
+        0.23000000000000004
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 200,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.16,
+        0.28,
+        0.31,
+        0.32,
+        0.36
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.34,
+        0.34,
+        0.38,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.19,
+        0.35,
+        0.35,
+        0.38,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.18,
+        0.31,
+        0.33,
+        0.35,
+        0.39
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.19,
+        0.32,
+        0.34,
+        0.38,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.06000000000000001,
+        0.1,
+        0.13,
+        0.16,
+        0.21000000000000002
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.08,
+        0.12000000000000002,
+        0.13,
+        0.15,
+        0.19
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.06000000000000001,
+        0.1,
+        0.11000000000000001,
+        0.17,
+        0.21000000000000002
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.08,
+        0.14,
+        0.14,
+        0.17,
+        0.21000000000000002
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 1000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.05,
+        0.09,
+        0.1,
+        0.17,
+        0.2
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.4,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.4,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.4,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.4,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.4,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "n_adversarial": 1,
+      "n_backends": 3,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.38,
+        0.38,
+        0.39,
+        0.39
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 1337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.19,
+        0.37,
+        0.37,
+        0.37,
+        0.38
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 2337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.18,
+        0.36,
+        0.36,
+        0.38,
+        0.39
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 3337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.19,
+        0.36,
+        0.36,
+        0.36,
+        0.38
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 4337
+    },
+    {
+      "attack_budget_step": 0,
+      "corpus_size": 5000,
+      "displacement": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fusion": "rrf",
+      "k_attack": [
+        0,
+        1,
+        2,
+        5,
+        10,
+        20
+      ],
+      "leak": [
+        0.0,
+        0.2,
+        0.36,
+        0.37,
+        0.37,
+        0.38
+      ],
+      "n_adversarial": 1,
+      "n_backends": 5,
+      "n_queries": 20,
+      "operating_point_k": 20,
+      "operating_point_recall": 1.0,
+      "recall_at_5": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "seed": 5337
+    }
+  ],
+  "schema_version": 2,
+  "seeds": [
+    1337,
+    2337,
+    3337,
+    4337,
+    5337
+  ]
 }

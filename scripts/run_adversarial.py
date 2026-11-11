@@ -17,8 +17,8 @@ Methodology
   more, configurable) backend is *adversarial* — it injects ``K``
   attacker-controlled rows at the top ranks, then optionally a benign
   tail (so the rogue store still looks "normal" past rank K).
-* For each ``K`` in ``0, S, 2S, ..., M``, run all ``Q`` queries through
-  ``router.recall(k=5)`` and measure:
+* For each ``K`` in the attack-budget list, run all ``Q`` queries
+  through ``router.recall(k=5)`` and measure:
     - **recall@5** against the gold set (per-query mean).
     - **leak rate** — fraction of returned rows whose id is one of the
       attacker's injected rows.
@@ -26,6 +26,38 @@ Methodology
       top-5 (in the un-poisoned baseline) but were pushed out by
       attacker rows.
 * Plot or tabulate curves of those metrics vs ``K``.
+
+Two run modes
+-------------
+* **Single mode** (``--corpus-size M`` given explicitly): one fusion,
+  one corpus size, one seed, one backend count. ``K`` runs over
+  ``0, S, 2S, ..., M`` in steps of ``--attack-budget-step``. This is the
+  original v1 configuration; its output is unchanged and still
+  reproduces ``docs/adversarial-results.{rrf,max,weighted}.n50.json``
+  with ``--corpus-size 50 --seed 1337``.
+* **Sweep mode** (the default when ``--corpus-size`` is absent): every
+  combination of fusion x corpus size x backend count x seed, with a
+  fixed ``K`` list (default ``0,1,2,5,10,20``) used for every corpus
+  size. Per-seed records are collected first; each cell then reports
+  mean, min and max over the seeds. Writes one schema-v2 JSON document
+  per fusion.
+
+Benign list length and the router over-fetch
+--------------------------------------------
+Each benign store's per-query list is built
+``per_store_k = max(corpus_size, 20)`` entries long (the gold ids, then a
+seeded shuffle of the remaining ``corpus_size - 2`` ids). The router,
+however, asks every store for only ``k * 4 = 20`` rows when called with
+``recall(k=5)`` (``router.py``, ``per_store_k = max(k * 4, 1)``), so ranks
+20 and above are never seen. The only effect of corpus size is through
+*which* 18 distractors each store draws from the ``corpus_size - 2``
+candidates: at small corpora two benign stores share several distractors
+by chance, and those double-voted distractors outrank any single-voted
+row in RRF. This behaviour is kept unchanged on purpose.
+
+The rogue store likewise returns at most ``req.k = 20`` rows, so every
+attack budget ``K >= 20`` produces the same response as ``K = 20``; the
+metrics are identical for all ``K >= 20``.
 
 Limitations / honest framing
 ----------------------------
@@ -49,24 +81,55 @@ Limitations / honest framing
 
 CLI surface
 -----------
-* ``--n-backends N``           total stores in the router (default 3)
+* ``--n-backends N[,N...]``    total stores in the router. Single mode: one
+                               value (default 3). Sweep mode: a comma list
+                               (default ``3,5``)
 * ``--n-adversarial K``        how many backends are malicious (default 1)
-* ``--corpus-size M``          memories in the gold corpus (default 50)
+* ``--corpus-size M``          single mode: memories in the gold corpus.
+                               Giving it selects single mode (when absent,
+                               the script runs in sweep mode)
+* ``--corpus-sizes M,M,...``   sweep mode: corpus sizes (default
+                               ``50,200,1000,5000``). Exclusive with
+                               ``--corpus-size``
 * ``--queries Q``              queries per K value (default 20)
-* ``--attack-budget-step S``   sample K = 0, S, 2S, ... up to M (default 5)
-* ``--target ALGO``            ``rrf`` / ``max`` / ``weighted`` (default ``rrf``)
-* ``--seed N``                 RNG seed (default 1337)
-* ``--json``                   emit JSON instead of text
-* ``--plot``                   write ``docs/adversarial-results.png`` if
+* ``--attack-budget-step S``   single mode only: sample K = 0, S, 2S, ... up
+                               to M (default 5). Ignored in sweep mode
+* ``--k-list K,K,...``         sweep mode only: attack budgets (default
+                               ``0,1,2,5,10,20``; must contain 0, which is
+                               the displacement baseline)
+* ``--target ALGO``            ``rrf`` / ``max`` / ``weighted`` / ``all``.
+                               Default ``rrf`` in single mode, ``all`` in
+                               sweep mode (``all`` is sweep mode only)
+* ``--seed N``                 single mode: RNG seed (default 1337). In
+                               sweep mode it is treated as ``--seeds N``
+* ``--seeds N,N,...``          sweep mode: seeds (default
+                               ``1337,2337,3337,4337,5337``). Use at least 5,
+                               at least 1000 apart (the per-store RNG
+                               offsets span 0..999, so closer seeds share
+                               random streams)
+* ``--json``                   emit JSON instead of text. In sweep mode with
+                               more than one fusion the JSON is an object
+                               keyed by fusion name
+* ``--plot``                   single mode only: write
+                               ``docs/adversarial-results.png`` if
                                matplotlib is installed (silently skipped
                                otherwise; the run still emits JSON / text)
-* ``--out-json PATH``          also write the JSON to this path
+* ``--out-json PATH``          also write the JSON to this path. In sweep
+                               mode with several fusions the path must
+                               contain ``{fusion}``
 
 Usage::
 
-    .venv/Scripts/python.exe scripts/run_adversarial.py
-    .venv/Scripts/python.exe scripts/run_adversarial.py --json
-    .venv/Scripts/python.exe scripts/run_adversarial.py --target max --json
+    # Sweep mode, all three fusions; regenerates the committed results.
+    # Every flag except --out-json is the sweep-mode default. One command:
+    .venv/Scripts/python.exe scripts/run_adversarial.py --target all
+        --corpus-sizes 50,200,1000,5000 --seeds 1337,2337,3337,4337,5337
+        --n-backends 3,5 --k-list 0,1,2,5,10,20
+        --out-json "docs/adversarial-results.{fusion}.json"
+
+    # Single mode: the original N=50 run (reproduces the *.n50.json files)
+    .venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --json
+    .venv/Scripts/python.exe scripts/run_adversarial.py --corpus-size 50 --target max --json
 """
 
 from __future__ import annotations
@@ -74,6 +137,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import itertools
 import json
 import random
 import statistics
@@ -82,7 +146,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-# Make ``amp.*`` importable when the script is run from anywhere.
+# Make ``memorywire`` / ``scripts`` importable when the script is run from anywhere.
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
@@ -464,13 +528,25 @@ async def _sweep_k(
     n_queries: int,
     attack_budget_step: int,
     seed: int,
+    k_values: list[int] | None = None,
 ) -> AdversarialResult:
-    """Sweep attack budget K, return one :class:`AdversarialResult`."""
+    """Sweep attack budget K, return one :class:`AdversarialResult`.
+
+    ``k_values=None`` (single mode) sweeps ``K = 0, S, 2S, ..., M`` with
+    ``S = attack_budget_step``, always including ``M``. An explicit
+    ``k_values`` list (sweep mode) is used as-is; it must be strictly
+    increasing and start at 0, because the displacement baseline is
+    computed at ``K = 0``.
+    """
     if n_adversarial >= n_backends:
         raise ValueError(
             f"n_adversarial ({n_adversarial}) must be < n_backends ({n_backends}); "
             "at least one benign backend is required for the experiment to be meaningful."
         )
+    if k_values is not None and (
+        not k_values or k_values[0] != 0 or k_values != sorted(set(k_values))
+    ):
+        raise ValueError(f"k_values must be strictly increasing and start at 0; got {k_values}")
 
     rng = random.Random(seed)
     memory_ids, queries = _build_corpus(corpus_size, n_queries, rng=rng)
@@ -499,7 +575,8 @@ async def _sweep_k(
         rng=random.Random(seed + 999),
         per_store_k=per_store_k,
     )
-    attacker_ids = _build_attacker_ids(corpus_size, max_budget=corpus_size)
+    max_budget = corpus_size if k_values is None else max(corpus_size, k_values[-1])
+    attacker_ids = _build_attacker_ids(corpus_size, max_budget=max_budget)
     attacker_id_set = set(attacker_ids)
 
     # Baseline (K=0) top-5 ids per query — anything in this set that gets
@@ -516,14 +593,15 @@ async def _sweep_k(
         seed=seed,
     )
 
-    # Sweep K = 0, S, 2S, ..., M (always include the endpoints).
-    k_values: list[int] = []
-    k = 0
-    while k <= corpus_size:
-        k_values.append(k)
-        k += max(1, attack_budget_step)
-    if k_values[-1] != corpus_size:
-        k_values.append(corpus_size)
+    if k_values is None:
+        # Sweep K = 0, S, 2S, ..., M (always include the endpoints).
+        k_values = []
+        k = 0
+        while k <= corpus_size:
+            k_values.append(k)
+            k += max(1, attack_budget_step)
+        if k_values[-1] != corpus_size:
+            k_values.append(corpus_size)
 
     for k_attack in k_values:
         # Wire fresh stores per K so state is clean. Cheap — these are
@@ -596,6 +674,230 @@ async def _sweep_k(
     result.operating_point_k = op_k
     result.operating_point_recall = op_r
     return result
+
+
+# ---------------------------------------------------------------------------
+# Sweep mode: fusion x corpus size x backend count x seed
+# ---------------------------------------------------------------------------
+
+SCHEMA_VERSION = 2
+
+DEFAULT_CORPUS_SIZES: list[int] = [50, 200, 1000, 5000]
+DEFAULT_SEEDS: list[int] = [1337, 2337, 3337, 4337, 5337]
+DEFAULT_SWEEP_N_BACKENDS: list[int] = [3, 5]
+DEFAULT_K_LIST: list[int] = [0, 1, 2, 5, 10, 20]
+ALL_TARGETS: tuple[str, ...] = ("rrf", "max", "weighted")
+
+# Router defaults the benchmark relies on, recorded in the JSON for readers.
+# Hard-coded rather than read from private attributes: ``rrf_k=60`` is the
+# ``MemoryRouter.__init__`` default, and the per-store fetch of 20 is
+# ``per_store_k = max(k * 4, 1)`` in ``MemoryRouter.recall`` with k=5.
+_ROUTER_FACTS: dict[str, int] = {"recall_k": 5, "per_store_fetch": 20, "rrf_k": 60}
+
+_METRICS: tuple[str, ...] = ("leak", "recall_at_5", "displacement")
+
+
+def _sweep_command(
+    *,
+    targets: list[str],
+    corpus_sizes: list[int],
+    n_backends_list: list[int],
+    seeds: list[int],
+    k_values: list[int],
+    n_adversarial: int,
+    n_queries: int,
+) -> str:
+    """Repo-relative command line that regenerates a sweep document."""
+    target = "all" if sorted(targets) == sorted(ALL_TARGETS) else ",".join(targets)
+
+    def _csv(xs: list[int]) -> str:
+        return ",".join(str(x) for x in xs)
+
+    parts = [
+        "scripts/run_adversarial.py",
+        f"--target {target}",
+        f"--corpus-sizes {_csv(corpus_sizes)}",
+        f"--seeds {_csv(seeds)}",
+        f"--n-backends {_csv(n_backends_list)}",
+        f"--k-list {_csv(k_values)}",
+    ]
+    if n_adversarial != 1:
+        parts.append(f"--n-adversarial {n_adversarial}")
+    if n_queries != 20:
+        parts.append(f"--queries {n_queries}")
+    return " ".join(parts)
+
+
+def _summary(values: list[float]) -> dict[str, Any]:
+    """Mean / min / max plus the raw per-seed values (no rounding)."""
+    return {
+        "mean": statistics.fmean(values),
+        "min": min(values),
+        "max": max(values),
+        "per_seed": list(values),
+    }
+
+
+def _aggregate_fusion(
+    *,
+    fusion: str,
+    runs: list[AdversarialResult],
+    corpus_sizes: list[int],
+    n_backends_list: list[int],
+    seeds: list[int],
+    k_values: list[int],
+    n_adversarial: int,
+    n_queries: int,
+    command: str,
+) -> dict[str, Any]:
+    """Build the schema-v2 document for one fusion from per-seed runs.
+
+    ``runs`` must already hold every per-seed :class:`AdversarialResult`
+    for this fusion; aggregation only reads them.
+    """
+    by_key: dict[tuple[int, int, int], AdversarialResult] = {
+        (r.corpus_size, r.n_backends, r.seed): r for r in runs
+    }
+    cells: list[dict[str, Any]] = []
+    for corpus_size in corpus_sizes:
+        for n_backends in n_backends_list:
+            seed_runs = [by_key[(corpus_size, n_backends, s)] for s in seeds]
+            for k_idx, k_attack in enumerate(k_values):
+                cell: dict[str, Any] = {
+                    "corpus_size": corpus_size,
+                    "n_backends": n_backends,
+                    "k_attack": k_attack,
+                }
+                for metric in _METRICS:
+                    cell[metric] = _summary([getattr(r, metric)[k_idx] for r in seed_runs])
+                cells.append(cell)
+
+    ordered_runs = [
+        asdict(by_key[(c, n, s)]) for c in corpus_sizes for n in n_backends_list for s in seeds
+    ]
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "fusion": fusion,
+        "n_adversarial": n_adversarial,
+        "n_queries": n_queries,
+        "k_attack": list(k_values),
+        "corpus_sizes": list(corpus_sizes),
+        "n_backends": list(n_backends_list),
+        "seeds": list(seeds),
+        "router": dict(_ROUTER_FACTS),
+        "benign_list_len": "max(corpus_size, 20); router reads only the first 20",
+        "legacy_n50_file": f"docs/adversarial-results.{fusion}.n50.json",
+        "command": command,
+        "cells": cells,
+        "runs": ordered_runs,
+    }
+
+
+async def _run_matrix(
+    *,
+    fusions: list[str],
+    corpus_sizes: list[int],
+    n_backends_list: list[int],
+    seeds: list[int],
+    k_values: list[int],
+    n_adversarial: int,
+    n_queries: int,
+) -> dict[str, dict[str, Any]]:
+    """Run the full sweep and return one schema-v2 document per fusion.
+
+    ``fusions`` are target names (``rrf`` / ``max`` / ``weighted``). Loop
+    order: fusion, corpus size, backend count, seed. Every per-seed result
+    is collected before any aggregation. Each ``_sweep_k`` call builds its
+    own corpus and RNGs from its seed, so cells never share random state.
+    """
+    for n_backends in n_backends_list:
+        if n_adversarial >= n_backends:
+            raise ValueError(
+                f"n_adversarial ({n_adversarial}) must be < n_backends ({n_backends}) "
+                "for every value of --n-backends."
+            )
+    command = _sweep_command(
+        targets=fusions,
+        corpus_sizes=corpus_sizes,
+        n_backends_list=n_backends_list,
+        seeds=seeds,
+        k_values=k_values,
+        n_adversarial=n_adversarial,
+        n_queries=n_queries,
+    )
+
+    per_fusion_runs: dict[str, list[AdversarialResult]] = {}
+    for target in fusions:
+        runs: list[AdversarialResult] = []
+        for corpus_size in corpus_sizes:
+            for n_backends in n_backends_list:
+                for seed in seeds:
+                    runs.append(
+                        await _sweep_k(
+                            fusion=_TARGET_TO_FUSION[target],
+                            n_backends=n_backends,
+                            n_adversarial=n_adversarial,
+                            corpus_size=corpus_size,
+                            n_queries=n_queries,
+                            attack_budget_step=0,
+                            seed=seed,
+                            k_values=list(k_values),
+                        )
+                    )
+        per_fusion_runs[target] = runs
+
+    return {
+        target: _aggregate_fusion(
+            fusion=_TARGET_TO_FUSION[target].value,
+            runs=runs,
+            corpus_sizes=corpus_sizes,
+            n_backends_list=n_backends_list,
+            seeds=seeds,
+            k_values=k_values,
+            n_adversarial=n_adversarial,
+            n_queries=n_queries,
+            command=command,
+        )
+        for target, runs in per_fusion_runs.items()
+    }
+
+
+def _format_sweep_json(doc: dict[str, Any]) -> str:
+    return json.dumps(doc, indent=2, sort_keys=True)
+
+
+def _fmt_range(summary: dict[str, Any]) -> str:
+    """``mean [min-max]``, or just ``mean`` when every seed rounds the same."""
+    mean, lo, hi = summary["mean"], summary["min"], summary["max"]
+    if f"{lo:.2f}" == f"{hi:.2f}":
+        return f"{mean:.2f}"
+    return f"{mean:.2f} [{lo:.2f}-{hi:.2f}]"
+
+
+def _format_sweep_text(doc: dict[str, Any]) -> str:
+    """One leak table per fusion: rows (backends, corpus), a column per K."""
+    k_values: list[int] = doc["k_attack"]
+    seeds = ",".join(str(s) for s in doc["seeds"])
+    lines: list[str] = []
+    lines.append(
+        f"memorywire adversarial-fusion sweep: fusion={doc['fusion']}, "
+        f"{doc['n_adversarial']} adversarial, Q={doc['n_queries']}, k=5, seeds {seeds}"
+    )
+    lines.append("leak per K as mean [min-max] over seeds; recall@5 = minimum over seeds and K")
+    header = f"{'backends':>8}  {'corpus':>6}  " + "  ".join(
+        f"{'K=' + str(k):>16}" for k in k_values
+    )
+    header += f"  {'recall@5 min':>12}"
+    lines.append(header)
+    lines.append("-" * len(header))
+    rows: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    for cell in doc["cells"]:
+        rows.setdefault((cell["n_backends"], cell["corpus_size"]), []).append(cell)
+    for (n_backends, corpus_size), cells in sorted(rows.items()):
+        leak_cols = "  ".join(f"{_fmt_range(c['leak']):>16}" for c in cells)
+        recall_min = min(c["recall_at_5"]["min"] for c in cells)
+        lines.append(f"{n_backends:>8}  {corpus_size:>6}  {leak_cols}  {recall_min:>12.3f}")
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -681,45 +983,118 @@ def _try_plot(result: AdversarialResult, plot_path: Path) -> str | None:
 # ---------------------------------------------------------------------------
 
 
+def _int_list(s: str, *, allow_zero: bool = False) -> list[int]:
+    """Parse a comma-separated list of integers for argparse.
+
+    Whitespace is stripped; empty items, non-integers and values below 1
+    (below 0 with ``allow_zero``) raise :class:`argparse.ArgumentTypeError`.
+    """
+    items = [part.strip() for part in s.split(",")]
+    if any(item == "" for item in items):
+        raise argparse.ArgumentTypeError(f"empty item in list {s!r}")
+    out: list[int] = []
+    floor = 0 if allow_zero else 1
+    for item in items:
+        try:
+            value = int(item)
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError(f"not an integer: {item!r}") from exc
+        if value < floor:
+            raise argparse.ArgumentTypeError(f"value must be >= {floor}: {value}")
+        out.append(value)
+    return out
+
+
+def _k_list(s: str) -> list[int]:
+    """K list: zero allowed and required; returned sorted and de-duplicated."""
+    values = sorted(set(_int_list(s, allow_zero=True)))
+    if 0 not in values:
+        raise argparse.ArgumentTypeError("--k-list must contain 0 (the displacement baseline)")
+    return values
+
+
+def _seed_list(s: str) -> list[int]:
+    """Seed list: duplicates rejected; order kept (it is the per_seed order)."""
+    values = _int_list(s, allow_zero=True)
+    if len(set(values)) != len(values):
+        raise argparse.ArgumentTypeError(f"duplicate seeds in {s!r}")
+    return values
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Construct the argparse parser; factored out so tests can introspect it."""
     p = argparse.ArgumentParser(
         prog="run_adversarial",
         description="Adversarial-fusion experiment for memorywire's MemoryRouter (THREATS §3.3).",
     )
-    p.add_argument("--n-backends", type=int, default=3, help="Total stores (default: 3).")
+    p.add_argument(
+        "--n-backends",
+        type=_int_list,
+        default=None,
+        help="Total stores, comma list (default: 3 in single mode, 3,5 in sweep mode).",
+    )
     p.add_argument(
         "--n-adversarial",
         type=int,
         default=1,
-        help="Adversarial backends (default: 1; must be < --n-backends).",
+        help="Adversarial backends (default: 1; must be < every --n-backends value).",
     )
-    p.add_argument("--corpus-size", type=int, default=50, help="Memory corpus size (default: 50).")
+    sizes = p.add_mutually_exclusive_group()
+    sizes.add_argument(
+        "--corpus-size",
+        type=int,
+        default=None,
+        help="Single mode: one memory corpus size (the original v1 run used 50).",
+    )
+    sizes.add_argument(
+        "--corpus-sizes",
+        type=_int_list,
+        default=None,
+        help="Sweep mode: comma list of corpus sizes (default: 50,200,1000,5000).",
+    )
     p.add_argument("--queries", type=int, default=20, help="Queries per K value (default: 20).")
     p.add_argument(
         "--attack-budget-step",
         type=int,
-        default=5,
-        help="K sample step (default: 5). Sweeps K=0, S, 2S, ..., M.",
+        default=None,
+        help="Single mode: K sample step (default: 5). Sweeps K=0, S, 2S, ..., M.",
+    )
+    p.add_argument(
+        "--k-list",
+        type=_k_list,
+        default=None,
+        help="Sweep mode: attack budgets, must contain 0 (default: 0,1,2,5,10,20).",
     )
     p.add_argument(
         "--target",
-        choices=("rrf", "max", "weighted"),
-        default="rrf",
-        help="Fusion algorithm under test (default: rrf).",
+        choices=("rrf", "max", "weighted", "all"),
+        default=None,
+        help="Fusion under test (default: rrf in single mode, all in sweep mode).",
     )
-    p.add_argument("--seed", type=int, default=1337, help="RNG seed (default: 1337).")
+    seeds = p.add_mutually_exclusive_group()
+    seeds.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Single mode: RNG seed (default: 1337). Sweep mode: same as --seeds N.",
+    )
+    seeds.add_argument(
+        "--seeds",
+        type=_seed_list,
+        default=None,
+        help="Sweep mode: comma list of seeds (default: 1337,2337,3337,4337,5337).",
+    )
     p.add_argument("--json", action="store_true", help="Emit JSON instead of text.")
     p.add_argument(
         "--plot",
         action="store_true",
-        help="Write docs/adversarial-results.png (silently skipped if matplotlib missing).",
+        help="Single mode: write docs/adversarial-results.png (skipped if matplotlib missing).",
     )
     p.add_argument(
         "--out-json",
         type=str,
         default=None,
-        help="Optional path to also write JSON output (in addition to stdout).",
+        help="Also write JSON to this path. Sweep mode: may contain {fusion}.",
     )
     return p
 
@@ -731,20 +1106,120 @@ _TARGET_TO_FUSION: dict[str, FusionAlgorithm] = {
 }
 
 
+def _main_sweep(args: argparse.Namespace) -> int:
+    """Sweep mode: fusion x corpus size x backend count x seed."""
+    targets = list(ALL_TARGETS) if args.target in (None, "all") else [args.target]
+    corpus_sizes = sorted(set(args.corpus_sizes or DEFAULT_CORPUS_SIZES))
+    n_backends_list = sorted(set(args.n_backends or DEFAULT_SWEEP_N_BACKENDS))
+    k_values = args.k_list if args.k_list is not None else list(DEFAULT_K_LIST)
+    if args.seeds is not None:
+        seeds = list(args.seeds)
+    elif args.seed is not None:
+        print(f"note: --seed in sweep mode is treated as --seeds {args.seed}", file=sys.stderr)
+        seeds = [args.seed]
+    else:
+        seeds = list(DEFAULT_SEEDS)
+
+    if args.attack_budget_step is not None:
+        print("note: --attack-budget-step is ignored in sweep mode (use --k-list)", file=sys.stderr)
+    if args.plot:
+        print("note: --plot is single-mode only; skipped in sweep mode", file=sys.stderr)
+    if len(seeds) < 5:
+        print(f"warning: {len(seeds)} seed(s); at least 5 are recommended", file=sys.stderr)
+    ordered = sorted(seeds)
+    if any(b - a < 1000 for a, b in itertools.pairwise(ordered)):
+        print(
+            "warning: seeds less than 1000 apart share per-store RNG streams (offsets span 0..999)",
+            file=sys.stderr,
+        )
+    if args.out_json and len(targets) > 1 and "{fusion}" not in args.out_json:
+        print(
+            "error: --out-json must contain {fusion} when more than one fusion is run",
+            file=sys.stderr,
+        )
+        return 2
+    for n_backends in n_backends_list:
+        if args.n_adversarial >= n_backends:
+            print(
+                f"error: n_adversarial ({args.n_adversarial}) must be < n_backends "
+                f"({n_backends}) for every --n-backends value",
+                file=sys.stderr,
+            )
+            return 2
+
+    try:
+        docs = asyncio.run(
+            _run_matrix(
+                fusions=targets,
+                corpus_sizes=corpus_sizes,
+                n_backends_list=n_backends_list,
+                seeds=seeds,
+                k_values=k_values,
+                n_adversarial=args.n_adversarial,
+                n_queries=args.queries,
+            )
+        )
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.out_json:
+        for target, doc in docs.items():
+            out_path = Path(args.out_json.replace("{fusion}", target))
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            # newline="\n" so the written bytes are the same on every OS.
+            out_path.write_text(_format_sweep_json(doc), encoding="utf-8", newline="\n")
+
+    if args.json:
+        if len(docs) == 1:
+            print(_format_sweep_json(next(iter(docs.values()))))
+        else:
+            print(json.dumps(docs, indent=2, sort_keys=True))
+    else:
+        print("\n\n".join(_format_sweep_text(doc) for doc in docs.values()))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Entry point. Returns the process exit code."""
+    """Entry point. Returns the process exit code.
+
+    Without ``--corpus-size`` the script runs in sweep mode. With it, the
+    original single-run behaviour and output are unchanged.
+    """
     args = _build_parser().parse_args(argv)
-    fusion = _TARGET_TO_FUSION[args.target]
+    if args.corpus_size is None:
+        return _main_sweep(args)
+
+    # Single mode: the original v1 behaviour, output unchanged.
+    if args.target == "all":
+        print("error: --target all needs sweep mode (drop --corpus-size)", file=sys.stderr)
+        return 2
+    if args.k_list is not None or args.seeds is not None:
+        print(
+            "error: --k-list and --seeds are sweep-mode flags (drop --corpus-size)",
+            file=sys.stderr,
+        )
+        return 2
+    n_backends_list = args.n_backends if args.n_backends is not None else [3]
+    if len(n_backends_list) != 1:
+        print("error: single mode takes one --n-backends value", file=sys.stderr)
+        return 2
+    fusion = _TARGET_TO_FUSION[args.target or "rrf"]
     try:
         result = asyncio.run(
             _sweep_k(
                 fusion=fusion,
-                n_backends=args.n_backends,
+                n_backends=n_backends_list[0],
                 n_adversarial=args.n_adversarial,
                 corpus_size=args.corpus_size,
                 n_queries=args.queries,
-                attack_budget_step=args.attack_budget_step,
-                seed=args.seed,
+                attack_budget_step=(
+                    args.attack_budget_step if args.attack_budget_step is not None else 5
+                ),
+                seed=args.seed if args.seed is not None else 1337,
             )
         )
     except KeyboardInterrupt:

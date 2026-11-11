@@ -17,15 +17,24 @@ What it checks
 * Under ``fusion=rrf`` we assert the opposite property — RRF should
   remain robust against a single rogue store, so recall@5 doesn't drop
   catastrophically across the swept K. This is the property
-  ``docs/THREATS.md`` §3.3 claims.
+  ``docs/THREATS.md`` §3.3 claims. It is a recall property only: RRF
+  does leak attacker rows into the top-5 at realistic corpus sizes (see
+  the corpus-size tests below and ``docs/benchmarks.md``).
+* The corpus-size sweep: RRF leak is 0 at corpus 50 (an artefact of
+  chance distractor overlap between the benign stores) and > 0 at
+  corpus 5000, with recall@5 unchanged.
+* Single mode (``--corpus-size``) still reproduces the committed v1
+  files ``docs/adversarial-results.{rrf,max,weighted}.n50.json``.
+* Sweep-mode aggregation and CLI parsing.
 
-If the script's helpers can't be imported (e.g. amp / pydantic missing
-from the test environment) the module is skipped cleanly.
+If ``memorywire`` can't be imported the module is skipped cleanly.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
+import statistics
 import sys
 from pathlib import Path
 
@@ -35,17 +44,19 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-# The runner imports amp.* — skip cleanly if the memorywire package isn't installed
+# The runner imports memorywire.* — skip cleanly if the package isn't installed
 # in this environment.
-_HAS_AMP = importlib.util.find_spec("amp") is not None
+_HAS_MEMORYWIRE = importlib.util.find_spec("memorywire") is not None
 
 pytestmark = [
     pytest.mark.benchmark,
     pytest.mark.skipif(
-        not _HAS_AMP,
-        reason="amp not importable; install the package to run the adversarial harness.",
+        not _HAS_MEMORYWIRE,
+        reason="memorywire not importable; install the package to run the adversarial harness.",
     ),
 ]
+
+_SWEEP_K = [0, 1, 2, 5, 10, 20]
 
 
 @pytest.mark.asyncio
@@ -138,3 +149,163 @@ async def test_adversarial_pipeline_rrf_robust() -> None:
     assert result.operating_point_k == result.k_attack[-1], (
         f"operating point K={result.operating_point_k} != max K={result.k_attack[-1]}"
     )
+
+
+@pytest.mark.asyncio
+async def test_rrf_leak_zero_at_corpus_50() -> None:
+    """RRF shows no leak at corpus 50.
+
+    This documents an artefact of the small corpus, not a defence: with 48
+    candidate distractors the two benign stores share about 7 of their 18
+    distractors by chance, and those double-voted rows fill top-5 slots
+    3-5 ahead of every single-voted attacker row.
+    """
+    from memorywire.models import FusionAlgorithm
+    from scripts.run_adversarial import _sweep_k
+
+    result = await _sweep_k(
+        fusion=FusionAlgorithm.RRF,
+        n_backends=3,
+        n_adversarial=1,
+        corpus_size=50,
+        n_queries=20,
+        attack_budget_step=0,
+        seed=1337,
+        k_values=_SWEEP_K,
+    )
+    assert result.k_attack == _SWEEP_K
+    assert all(leak == 0.0 for leak in result.leak), result.leak
+
+
+@pytest.mark.asyncio
+async def test_rrf_leak_positive_at_corpus_5000() -> None:
+    """Without quorum, RRF leaks attacker rows at corpus 5000.
+
+    Gold ids stay in the top-5 (recall@5 = 1.0), but the remaining slots
+    go to the rogue store's single-voted rows because the benign stores no
+    longer share distractors. For seed 1337 the K=20 leak is exactly 0.40
+    (2 of 5 slots); the hard assertion is ``> 0`` so the test is not tied
+    to one seed's exact value.
+    """
+    from memorywire.models import FusionAlgorithm
+    from scripts.run_adversarial import _sweep_k
+
+    result = await _sweep_k(
+        fusion=FusionAlgorithm.RRF,
+        n_backends=3,
+        n_adversarial=1,
+        corpus_size=5000,
+        n_queries=20,
+        attack_budget_step=0,
+        seed=1337,
+        k_values=[0, 20],
+    )
+    assert result.leak[0] == 0.0
+    assert result.leak[-1] > 0.0
+    assert min(result.recall_at_5) == 1.0
+
+
+@pytest.mark.asyncio
+async def test_k_above_overfetch_is_identical() -> None:
+    """K >= 20 is the same attack as K = 20: the rogue store returns at most 20 rows."""
+    from memorywire.models import FusionAlgorithm
+    from scripts.run_adversarial import _sweep_k
+
+    result = await _sweep_k(
+        fusion=FusionAlgorithm.RRF,
+        n_backends=3,
+        n_adversarial=1,
+        corpus_size=1000,
+        n_queries=20,
+        attack_budget_step=0,
+        seed=1337,
+        k_values=[0, 20, 25, 50],
+    )
+    for metric in (result.leak, result.recall_at_5, result.displacement):
+        assert metric[1] == metric[2] == metric[3], metric
+
+
+@pytest.mark.parametrize("fusion", ["rrf", "max", "weighted"])
+def test_legacy_single_mode_matches_n50_files(
+    fusion: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--corpus-size 50 --seed 1337`` reproduces the committed v1 results.
+
+    Parsed JSON is compared so line endings do not matter.
+    """
+    from scripts.run_adversarial import main
+
+    rc = main(["--corpus-size", "50", "--seed", "1337", "--target", fusion, "--json"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    expected_path = _REPO_ROOT / "docs" / f"adversarial-results.{fusion}.n50.json"
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    assert json.loads(out) == expected
+
+
+@pytest.mark.asyncio
+async def test_sweep_aggregation() -> None:
+    """Schema-v2 cells aggregate the per-seed runs correctly."""
+    from scripts.run_adversarial import _run_matrix
+
+    corpus_sizes = [50, 200]
+    seeds = [1337, 2337]
+    k_values = [0, 20]
+    docs = await _run_matrix(
+        fusions=["rrf"],
+        corpus_sizes=corpus_sizes,
+        n_backends_list=[3],
+        seeds=seeds,
+        k_values=k_values,
+        n_adversarial=1,
+        n_queries=20,
+    )
+    assert list(docs) == ["rrf"]
+    doc = docs["rrf"]
+    assert doc["schema_version"] == 2
+    assert doc["fusion"] == "rrf"
+    assert doc["seeds"] == seeds
+    assert doc["corpus_sizes"] == corpus_sizes
+    assert doc["k_attack"] == k_values
+    assert len(doc["cells"]) == len(corpus_sizes) * 1 * len(k_values)
+    assert len(doc["runs"]) == len(corpus_sizes) * 1 * len(seeds)
+    assert [r["seed"] for r in doc["runs"]] == seeds * len(corpus_sizes)
+    for cell in doc["cells"]:
+        for metric in ("leak", "recall_at_5", "displacement"):
+            summary = cell[metric]
+            assert len(summary["per_seed"]) == len(seeds)
+            assert summary["mean"] == statistics.fmean(summary["per_seed"])
+            assert summary["min"] <= summary["mean"] <= summary["max"]
+            assert summary["min"] == min(summary["per_seed"])
+            assert summary["max"] == max(summary["per_seed"])
+    # Cells agree with the raw per-seed runs they were built from.
+    run = next(r for r in doc["runs"] if r["corpus_size"] == 200 and r["seed"] == 2337)
+    cell = next(c for c in doc["cells"] if c["corpus_size"] == 200 and c["k_attack"] == 20)
+    assert cell["leak"]["per_seed"][1] == run["leak"][1]
+
+
+def test_cli_parsing(capsys: pytest.CaptureFixture[str]) -> None:
+    """Mutually exclusive flags, list parsing and the {fusion} placeholder."""
+    from scripts.run_adversarial import _build_parser, main
+
+    parser = _build_parser()
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--corpus-size", "50", "--corpus-sizes", "50,200"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--corpus-sizes", "50,abc"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--seed", "1", "--seeds", "1337,2337"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--seeds", "1337,1337"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--k-list", "1,2"])
+
+    args = parser.parse_args(["--k-list", "20, 0,5,5", "--corpus-sizes", "200, 50"])
+    assert args.k_list == [0, 5, 20]
+    assert args.corpus_sizes == [200, 50]
+
+    assert main(["--target", "all", "--out-json", "out.json"]) == 2
+    assert main(["--corpus-size", "50", "--target", "all"]) == 2
+    assert main(["--corpus-size", "50", "--n-backends", "3,5"]) == 2
+    assert main(["--n-backends", "1,3"]) == 2
+    capsys.readouterr()
