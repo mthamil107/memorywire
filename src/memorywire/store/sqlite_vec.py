@@ -75,6 +75,12 @@ from memorywire.models import (
     RememberRequest,
     RememberResponse,
 )
+from memorywire.provenance import (
+    MERGED_FROM_KEY,
+    MERGED_SOURCES_KEY,
+    least_trusted,
+    merge_lineage,
+)
 from memorywire.store.base import Capability
 
 # ---------------------------------------------------------------------------
@@ -114,6 +120,17 @@ EmbedderFn = Callable[[str], list[float]]
 def _now_ms() -> int:
     """Return the current Unix time in milliseconds (memorywire timestamp format)."""
     return int(time.time() * 1000)
+
+
+def _load_metadata(raw: str | None) -> dict[str, Any] | None:
+    """Decode a stored metadata JSON string; ``None`` when absent or invalid."""
+    if not raw:
+        return None
+    try:
+        loaded = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return loaded if isinstance(loaded, dict) else None
 
 
 def _fts_quote(query: str) -> str:
@@ -848,13 +865,25 @@ class SqliteVecStore:
                         best_confidence = row["confidence"] or 0.0
 
                 merged_content = " | ".join(contents)
+                # Provenance: the merged row holds every parent's text, so it
+                # takes the least-trusted parent source (survivor first for
+                # tie-breaks) and records its lineage. Written after the
+                # metadata union so a loser's own lineage cannot overwrite it.
+                ordered_parents = [survivor, *sorted(losers, key=lambda r: r["created_at"] or 0)]
+                merged_source = least_trusted([r["source"] for r in ordered_parents])
+                merged_from, merged_sources = merge_lineage(
+                    (r["id"], r["source"], _load_metadata(r["metadata"])) for r in ordered_parents
+                )
+                merged_metadata[MERGED_FROM_KEY] = merged_from
+                merged_metadata[MERGED_SOURCES_KEY] = merged_sources
                 self._conn.execute(
                     "UPDATE memories SET content = ?, metadata = ?, confidence = ?, "
-                    "updated_at = ? WHERE id = ?",
+                    "source = ?, updated_at = ? WHERE id = ?",
                     (
                         merged_content,
                         json.dumps(merged_metadata) if merged_metadata else None,
                         best_confidence,
+                        merged_source,
                         now,
                         survivor["id"],
                     ),

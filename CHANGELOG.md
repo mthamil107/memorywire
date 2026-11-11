@@ -20,8 +20,32 @@ changes may land between minor versions per the spec evolution policy in
   Records with an explicitly untrusted `source` are unaffected.
 - `scripts/bump_version.py` read the pre-rename `src/amp/__init__.py` and crashed; it now reads
   `src/memorywire/__init__.py`.
+- **`merge_content` no longer launders provenance.** The merged row holds every parent's text
+  but kept one parent's `source`: sqlite-vec and pgvector kept the survivor's own label, and
+  mem0, Letta and Cognee took the newest parent's. A `web_page` memory merged into a `user` row
+  became `user`, so `forget(filter={"source": "web_page"})` missed it and `recover()` kept it.
+  The merged row now takes the least-trusted parent source (`memorywire.provenance`).
+  `keep_highest_confidence` and `keep_canonical` keep the survivor's own source, since only the
+  survivor's text remains; on mem0, `keep_highest_confidence` now takes the winner's source
+  instead of the newest parent's.
+- **mem0 `forget(filter={"source": ...})` never matched.** `remember` stores the value as
+  `amp_source` metadata, but the filter looked up `source`. `source` and `confidence` filter keys
+  now map to the stored `amp_source` / `amp_confidence`.
 
 ### Added
+- `memorywire.provenance`: `TRUST_ORDER` (`user` > `system` > `agent` > `tool_result` >
+  `web_page`, then unknown labels) and `least_trusted()`, read at call time so changing the
+  constant changes the merge rule. A missing source never hides an untrusted label (`{web_page,
+  None}` gives `web_page`) and never promotes a row to a trusted label (`{user, None}` gives
+  `None`). Merged rows record their parents in metadata keys `merged_from` (ids) and
+  `merged_sources` (each parent's source); no wire-format change. Letta stores these as strings.
+- [`docs/provenance-audit.md`](docs/provenance-audit.md): every code path that creates or rewrites
+  a row, whether it carries `source`, and the test that covers it.
+- Conformance scenarios `untrusted_source_survives_consolidation_and_merge_then_forget_by_source`
+  and `merge_content_records_parent_lineage` (18 scenarios × 5 adapters). The pgvector conformance
+  mock now evaluates filter clauses instead of matching every row.
+- The package version is derived from `v[0-9]*` tags only, so a non-release tag (for example
+  `provenance-v1`) cannot change it.
 - `purge_unsourced` (default `False`) on `classify()`, `Recoverer`, and the MCP `recover` tool,
   plus `--purge-unsourced` on `memorywire recover`, to opt in to the previous stricter
   behaviour on stores where every legitimate write is known to be source-tagged.

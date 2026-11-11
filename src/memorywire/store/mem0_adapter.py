@@ -29,7 +29,7 @@ from __future__ import annotations
 import contextlib
 import time
 import uuid
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 from urllib.parse import urlparse
 
 import anyio.to_thread
@@ -52,6 +52,12 @@ from memorywire.models import (
     RememberRequest,
     RememberResponse,
 )
+from memorywire.provenance import (
+    MERGED_FROM_KEY,
+    MERGED_SOURCES_KEY,
+    least_trusted,
+    merge_lineage,
+)
 from memorywire.store.base import Capability
 
 if TYPE_CHECKING:  # pragma: no cover — typing-only.
@@ -72,6 +78,12 @@ _BACKEND_NAME = "mem0"
 _AMP_META_TYPE = "amp_type"
 _AMP_META_CONFIDENCE = "amp_confidence"
 _AMP_META_SOURCE = "amp_source"
+
+# memorywire filter keys that remember() stores under an amp_* metadata key.
+_FILTER_KEY_MAP: Final[dict[str, str]] = {
+    "source": _AMP_META_SOURCE,
+    "confidence": _AMP_META_CONFIDENCE,
+}
 _AMP_META_EXPIRES_AT = "amp_expires_at"
 _AMP_META_ARCHIVED = "archived"
 
@@ -272,6 +284,13 @@ class Mem0Store:
         """
         metadata = record.get("metadata") or {}
         for key, expected in flt.items():
+            mapped = _FILTER_KEY_MAP.get(key)
+            if mapped is not None:
+                # remember() stores these under amp_* metadata keys, not as
+                # top-level mem0 fields; match where they actually live.
+                if metadata.get(mapped) != expected:
+                    return False
+                continue
             if key == "type":
                 actual = metadata.get(_AMP_META_TYPE)
                 if isinstance(expected, MemoryType):
@@ -760,6 +779,14 @@ class Mem0Store:
                     best_conf = float(conf)
                     best_record = rec
             content = str(best_record.get("memory") or best_record.get("data") or "")
+            # The content is the winner's alone, so the source is too; the
+            # union above would otherwise carry the newest sourced row's label.
+            best_meta = best_record.get("metadata") or {}
+            best_source = best_meta.get(_AMP_META_SOURCE) if isinstance(best_meta, dict) else None
+            if best_source is None:
+                union_metadata.pop(_AMP_META_SOURCE, None)
+            else:
+                union_metadata[_AMP_META_SOURCE] = best_source
             return content, union_metadata
 
         # MERGE_CONTENT (default for the non-keep_canonical branch).
@@ -769,6 +796,31 @@ class Mem0Store:
             piece = str(rec.get("memory") or rec.get("data") or "").strip()
             if piece:
                 pieces.append(piece)
+
+        # Provenance: the merged text comes from every parent, so take the
+        # least-trusted parent source (input order: canonical first) and
+        # record lineage. Never store ``amp_source: None``; pop the key.
+        def _src(rec: dict[str, Any]) -> str | None:
+            meta = rec.get("metadata") or {}
+            val = meta.get(_AMP_META_SOURCE) if isinstance(meta, dict) else None
+            return val if isinstance(val, str) else None
+
+        merged_source = least_trusted([_src(rec) for rec in records])
+        if merged_source is None:
+            union_metadata.pop(_AMP_META_SOURCE, None)
+        else:
+            union_metadata[_AMP_META_SOURCE] = merged_source
+        merged_from, merged_sources = merge_lineage(
+            (
+                str(rec.get("id")),
+                _src(rec),
+                rec.get("metadata") if isinstance(rec.get("metadata"), dict) else None,
+            )
+            for rec in records
+            if rec.get("id") is not None
+        )
+        union_metadata[MERGED_FROM_KEY] = merged_from
+        union_metadata[MERGED_SOURCES_KEY] = merged_sources
         return " | ".join(pieces), union_metadata
 
     async def expire(self, req: ExpireRequest) -> ExpireResponse:

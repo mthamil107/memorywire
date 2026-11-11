@@ -2,8 +2,8 @@
 
 This suite parametrizes the SAME set of protocol scenarios across every
 `MemoryStore` adapter that ships in `amp.store`. It is the "vendor
-neutrality claim" evidence the paper refers to: 15 scenarios × 5
-adapters = 75 cells, where every non-skipped cell must pass.
+neutrality claim" evidence the paper refers to: 18 scenarios × 5
+adapters = 90 cells, where every non-skipped cell must pass.
 
 ## What it tests
 
@@ -31,6 +31,18 @@ wire-format invariant:
 * `fresher_than_days_filter` — `fresher_than_days` excludes backdated rows
 * `multi_remember_then_recall` — bulk-write of 10 facts, recall returns
   at least one hit (soft threshold; see scenario docstring)
+* `untrusted_source_survives_consolidation_and_merge_then_forget_by_source` —
+  a `web_page` memory consolidated by the STM -> LTM transformer and merged
+  (`merge_content`) into a newer `user` row is still removed by
+  `forget(filter={"source": "web_page"})`; a trusted control row survives
+  and the poison text is no longer recallable. SKIPs on cognee, whose
+  `forget()` accepts only `{"data_id": <uuid>}` filters
+* `merge_content_records_parent_lineage` — the merged row's
+  `metadata["merged_from"]` lists both parent ids. SKIPs on letta, which
+  stores metadata values as strings in passage tags
+
+See [`docs/provenance-audit.md`](../../docs/provenance-audit.md) for the
+merge provenance rule these two scenarios check.
 
 ## Adapters covered
 

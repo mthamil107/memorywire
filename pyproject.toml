@@ -62,6 +62,9 @@ Changelog     = "https://github.com/mthamil107/memorywire/blob/main/CHANGELOG.md
 [tool.hatch.version]
 source = "vcs"
 fallback-version = "0.0.0.dev0"
+# Derive the version from release tags (v0.5.0, ...) only, so a non-release
+# tag such as provenance-v1 cannot change the version string.
+raw-options = { git_describe_command = "git describe --dirty --tags --long --match v[0-9]*" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/memorywire"]

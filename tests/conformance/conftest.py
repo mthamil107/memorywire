@@ -28,6 +28,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import re
 import time
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -469,10 +470,13 @@ def _build_pgvector() -> PgVectorStore:
                     row["updated_at"] = now
             return "UPDATE"
         if sql.upper().startswith("UPDATE ") and "set content" in sql.lower():
-            # merge_content path: id is the last param.
-            content, meta_json, confidence, when, mid = args
+            # merge_content path: $1..$5 = content, metadata, confidence,
+            # updated_at, id; $6 (since provenance-v1) = merged source.
+            content, meta_json, confidence, when, mid = args[:5]
             for row in table:
                 if row["id"] == mid:
+                    if len(args) >= 6:
+                        row["source"] = args[5]
                     row["content"] = content
                     if isinstance(meta_json, str):
                         try:
@@ -494,6 +498,18 @@ def _build_pgvector() -> PgVectorStore:
             # Either the forget path's id-list select or the filter-based path.
             agent_id = args[0]
             ids = args[1] if (len(args) >= 2 and isinstance(args[1], list)) else None
+            # Honour the filter clauses the adapter emits (``col = $N`` and
+            # ``metadata->>'key' = $N``) so a filtered forget matches only the
+            # rows the real SQL would; ignoring them would delete every row.
+            col_preds = [
+                (col, args[int(n) - 1])
+                for col, n in re.findall(r"(?<![\w>'])(\w+) = \$(\d+)", sql_l)
+                if col != "agent_id"
+            ]
+            meta_preds = [
+                (key, args[int(n) - 1])
+                for key, n in re.findall(r"metadata->>'(\w+)' = \$(\d+)", sql_l)
+            ]
             out: list[dict[str, Any]] = []
             for r in table:
                 if r["agent_id"] != agent_id:
@@ -501,6 +517,11 @@ def _build_pgvector() -> PgVectorStore:
                 if r["deleted_at"] is not None:
                     continue
                 if ids is not None and r["id"] not in ids:
+                    continue
+                if any(r.get(col) != val for col, val in col_preds):
+                    continue
+                meta = r.get("metadata") or {}
+                if any(key not in meta or str(meta.get(key)) != val for key, val in meta_preds):
                     continue
                 out.append({"id": r["id"]})
             return out
@@ -642,11 +663,15 @@ def _build_pgvector() -> PgVectorStore:
     pool.acquire = MagicMock(return_value=_AcquireCtx(conn))
     pool.close = AsyncMock(return_value=None)
 
-    return PgVectorStore(
+    store = PgVectorStore(
         pool=pool,
         embedder=fake_embedder,
         ensure_schema=False,
     )
+    # Test-only handle on the mock's row list, so unit tests can read the
+    # ``source`` column the adapter wrote (recall hits do not surface it).
+    store._conformance_table = table  # type: ignore[attr-defined]
+    return store
 
 
 # ---------------------------------------------------------------------------
@@ -720,6 +745,14 @@ SKIP_OVERRIDES: dict[str, dict[str, str]] = {
             "letta adapter does not enforce spec §3.5 empty-policy invariant — "
             "spec-gap surfaced for v0.2 tightening"
         ),
+        # Letta stores memorywire metadata as ``amp_kv:<key>=<str(value)>``
+        # passage tags, so the merged_from list comes back as its string
+        # form. The ids are recorded but not as a list; see
+        # docs/provenance-audit.md.
+        "merge_content_records_parent_lineage": (
+            "letta stores metadata as amp_kv:<key>=<str(value)> tags, so the "
+            "merged_from list round-trips as a string (lineage recorded, lossy)"
+        ),
     },
     "cognee": {
         # Cognee's forget primitive does not accept adapter-synthetic
@@ -759,6 +792,15 @@ SKIP_OVERRIDES: dict[str, dict[str, str]] = {
         "expire_by_age": (
             "cognee expire(FORGET) skips adapter-synthetic cog: ids; same "
             "root cause as forget_by_ids spec-gap (no data_id UUIDs available)"
+        ),
+        # Cognee stores ``source`` (in the AMP_META header) and the merge
+        # takes the least-trusted parent source, but forget() cannot select
+        # rows by it: it raises ValueError for any filter except data_id.
+        "untrusted_source_survives_consolidation_and_merge_then_forget_by_source": (
+            "cognee forget() supports only {'data_id': <uuid>} filters; "
+            "source-filtered forget is not expressible on this backend "
+            "(CogneeStore.forget spec-gap). The merged row's source is "
+            "covered by tests/unit/store/test_cognee_adapter.py"
         ),
     },
     "pgvector": {},

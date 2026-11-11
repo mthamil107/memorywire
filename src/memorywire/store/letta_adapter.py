@@ -78,6 +78,12 @@ from memorywire.models import (
     RememberRequest,
     RememberResponse,
 )
+from memorywire.provenance import (
+    MERGED_FROM_KEY,
+    MERGED_SOURCES_KEY,
+    least_trusted,
+    merge_lineage,
+)
 from memorywire.store.base import Capability
 
 if TYPE_CHECKING:  # pragma: no cover — typing-only.
@@ -918,10 +924,27 @@ class LettaStore:
             om = overlay.get("metadata")
             if isinstance(om, dict):
                 union_meta.update(om)
+        # Provenance: the merged text comes from every parent, so take the
+        # least-trusted parent source (input order: canonical first) rather
+        # than the newest parent's, and record lineage after the union.
+        # Letta stores metadata as ``amp_kv:k=str(v)`` tags, so the lineage
+        # lists round-trip as strings (lossy; see docs/provenance-audit.md).
+        input_overlays = [
+            _tags_to_amp_overlay(rec.get("tags") if isinstance(rec.get("tags"), list) else None)
+            for rec in records
+        ]
+        merged_source = least_trusted([o.get("source") for o in input_overlays])
+        merged_from, merged_sources = merge_lineage(
+            (str(rec.get("id")), o.get("source"), None)
+            for rec, o in zip(records, input_overlays, strict=True)
+            if rec.get("id") is not None
+        )
+        union_meta[MERGED_FROM_KEY] = merged_from
+        union_meta[MERGED_SOURCES_KEY] = merged_sources
         tags = _amp_overlay_to_tags(
             type=mtype,
             confidence=max_conf,
-            source=last_overlay.get("source"),
+            source=merged_source,
             expires_at=last_overlay.get("expires_at"),
             metadata=union_meta or None,
         )
