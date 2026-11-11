@@ -38,8 +38,8 @@ Trust assumptions:
 - **Router: in-process.** No network between SDK and router; the
   network boundary, if any, lives in individual adapters.
 - **Backends: partially trusted.** Per-store failures cannot crash the
-  router (`return_exceptions=True` fan-out at `src/memorywire/router.py:261-264,
-  353-356`), but a malicious backend *can* influence fused recall (Ã‚Â§2.3).
+  router (`return_exceptions=True` fan-out at `src/memorywire/router.py:299-302,
+  401-404`), but a malicious backend *can* influence fused recall (Ã‚Â§2.3).
 - **Governance UI: separate trust zone** with opt-in bearer auth +
   CSRF. Without `MEMORYWIRE_UI_TOKEN` it is unauthenticated Ã¢â‚¬â€ fine for a
   single operator on localhost, not for a public bind.
@@ -165,14 +165,14 @@ labelled rows.
 ### 3.3 Poisoned backend in RRF fusion
 
 **Current mitigation:** RRF is **score-independent** by construction Ã¢â‚¬â€
-`_fusion_contribution` uses `1 / (rrf_k + rank)` (`src/memorywire/router.py:428-429`),
+`_fusion_contribution` uses `1 / (rrf_k + rank)` (`src/memorywire/router.py:493-494`),
 so a malicious backend cannot dominate by inflating `score`; it can only
 return an item at rank 0. RRF sums across stores, so a single rogue store
 contributes at most `1/60 Ã¢â€°Ë† 0.0167` per item, while a two-store consensus
 item scores `Ã¢â€°Â¥ 1/60 + 1/61 Ã¢â€°Ë† 0.0330`. `MAX` and `WEIGHTED` fusion *are*
 score-sensitive Ã¢â‚¬â€ operators picking them accept more backend trust
-(documented at `src/memorywire/router.py:415-444`). Per-store failures are logged
-but do not abort the operation (`src/memorywire/router.py:361-368`).
+(documented at `src/memorywire/router.py:480-509`). Per-store failures are logged
+but do not abort the operation (`src/memorywire/router.py:412-419`).
 
 **Residual risk:** with `fusion="max"` or `"weighted"`, one malicious
 backend can dominate. Even with RRF, a backend that fabricates an
@@ -180,9 +180,53 @@ attacker-controlled `id` that *also* exists in other stores can bump it
 by reporting it at rank 0. There is no cross-store identity proof Ã¢â‚¬â€
 `RecallHit.id` is taken at face value.
 
-**v0.2 hardening:** signed `RecallHit` envelopes per backend; an optional
-`quorum_k` parameter requiring an item to appear in `k` distinct stores
-before fusion considers it.
+**v0.2 hardening:** signed `RecallHit` envelopes per backend (not yet
+implemented).
+
+**Quorum (implemented; unreleased, planned for memorywire 0.6.0).**
+`MemoryRouter(stores, quorum_k=2)` drops every item that fewer than
+`quorum_k` distinct child stores returned, before fusion ranks anything
+(`_drop_below_quorum`, `src/memorywire/router.py:512-535`). The graph-hop
+boost runs after the drop and cannot bring an item back. It is off by
+default (`quorum_k=None`; 1 or less also means off), applies to `rrf`,
+`max` and `weighted`, and changes no request or response field. Each
+registered store object is one vote: a store registered twice votes once,
+a store that raises votes for nothing, and a nested router votes once. A
+`quorum_k` larger than the number of distinct stores raises `ValueError`,
+at construction or, when type filtering leaves fewer eligible stores, at
+recall time. With one rogue store of 3 or 5 and `quorum_k=2`, leak is
+0.00 at every corpus size (50 to 5000) and attack budget for all three
+fusions, with recall@5 1.000
+(`docs/adversarial-results.{rrf,max,weighted}.quorum2.json`). Design
+note: `docs/quorum-design.md`. Limits:
+
+- **Recall cost when honest stores disagree.** An item returned by only
+  one honest store is dropped too. With each gold id present in each
+  benign store with probability p, RRF recall@5 (3 backends, 1 rogue,
+  corpus 5000, K=20, 5 seeds) is 0.97 [0.95-1.00] without quorum and
+  0.57 [0.55-0.60] with it at p=0.8, and 0.73 [0.60-0.82] and
+  0.17 [0.07-0.28] at p=0.5 (`docs/adversarial-quorum-cost.json`). With
+  quorum on, a gold id survives the attack only if both benign stores
+  hold it (expected p^2 = 0.64 and 0.25; the 200 seeded draws gave 0.565
+  and 0.17). With 5 backends the cost is smaller: 0.89 [0.82-0.95] to
+  0.71 [0.65-0.82] at p=0.5.
+- **Collusion.** Rogue stores that return the same fabricated id are
+  independent votes. With 2 colluding rogues of 5 and `quorum_k=2`, RRF
+  leak at corpus 5000, K=20 is 0.60, the same as without quorum;
+  `quorum_k=3` brings it to 0.00, with recall@5 1.000 in every case
+  (`docs/adversarial-quorum-collusion.json`). Quorum holds only while
+  fewer than `quorum_k` stores collude and at least `quorum_k` honest
+  stores return the answer.
+- **Shared ids.** Quorum matches on `RecallHit.id`. The shipped adapters
+  mint their own ids on `remember` (sqlite-vec and pgvector use a random
+  UUID), so one memory written through the router to two stores has two
+  ids and `quorum_k >= 2` returns nothing for it. Quorum is usable when
+  the stores share an id space, for example replicas or stores loaded
+  with ids assigned upstream. RRF consensus rests on the same assumption.
+- **Ids, not content.** The fused row's content comes from the first
+  registered store that returned the id, so a rogue that returns a real
+  id with altered content passes quorum if an honest store returns the
+  same id.
 
 **Measured.** `scripts/run_adversarial.py` (driven by the harness in
 `tests/benchmarks/test_adversarial.py`) sweeps a 1-of-N rogue-backend
@@ -204,7 +248,18 @@ sweep Ã¢â‚¬â€ the consensus of two benign rank-0 votes (`1/60 + 1/61 
 ties or beats the benign rank-0 score, pulls 4 of 5 fused top-5 slots,
 and halves recall. See `docs/benchmarks.md`'s "Adversarial fusion
 experiment" section for the full methodology, caveats, and
-machine-readable output (`docs/adversarial-results.{rrf,max,weighted}.json`).
+machine-readable output (`docs/adversarial-results.{rrf,max,weighted}.n50.json`).
+
+**Correction (2026-11-11).** Old: "The RRF curve stays flat at the
+no-attack baseline across the entire sweep." New: at corpus 50 RRF leak
+is 0.00, but at corpus 5000 (3 backends, 1 rogue, K >= 2) it is 0.40
+over 5 seeds, with recall@5 still 1.000. Reason: at corpus 50 the two
+benign stores share distractors by chance, and those double-voted rows
+fill the top-5 ahead of the rogue's single-voted rows; at larger corpora
+they do not. The 1/60 + 1/61 argument holds for gold ids only. Source:
+`docs/adversarial-results.rrf.json` (sweep),
+`docs/adversarial-results.rrf.n50.json` (the table above). See
+`docs/benchmarks.md`.
 
 ### 3.4 Audit log tampering
 

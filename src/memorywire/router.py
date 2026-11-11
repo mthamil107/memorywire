@@ -24,6 +24,9 @@ Design notes
   don't implement it yet — Phase v0.2 will add Cognee/Letta with real
   graph traversal. Until then the router silently skips the boost when
   no store declares :attr:`memorywire.store.Capability.GRAPH`.
+* Optional quorum (``quorum_k``, off by default): an item returned by
+  fewer than ``quorum_k`` distinct child stores is dropped after fusion
+  and before the graph-hop boost and ranking. See ``docs/quorum-design.md``.
 """
 
 from __future__ import annotations
@@ -134,6 +137,24 @@ class MemoryRouter:
     write_policy:
         ``"all"`` (default) fans :meth:`remember` out to every capable
         child. ``"primary_only"`` writes only to ``stores[0]``.
+    quorum_k:
+        Off by default (``None``); ``None`` or any value of 1 or less means
+        off. With ``quorum_k=N``, :meth:`recall` drops every item that fewer
+        than N distinct child stores returned. The drop happens after the
+        per-store lists are fused and before the graph-hop boost, sorting and
+        truncation, so it applies to ``rrf``, ``max`` and ``weighted`` alike
+        and a dropped item can never be re-admitted by the boost. Surviving
+        items keep the scores and order they would have had without quorum.
+        One vote per registered store object (``id(store)``): a store
+        registered twice votes once, a store that raises votes for nothing,
+        and a nested router votes once. The result may hold fewer than k
+        items, or none; it is never padded. ``ValueError`` is raised at
+        construction if ``quorum_k`` exceeds the number of distinct child
+        stores, and at recall time (before any store is called) if type
+        filtering leaves at least one but fewer than ``quorum_k`` eligible
+        stores. Quorum matches on :attr:`RecallHit.id`, so it only works when
+        the child stores share an id space (for example replicas); adapters
+        that mint their own id on ``remember`` never agree.
     """
 
     def __init__(
@@ -145,6 +166,7 @@ class MemoryRouter:
         graph_boost_factor: float = 0.1,
         weights: dict[str, float] | None = None,
         write_policy: Literal["all", "primary_only"] = "all",
+        quorum_k: int | None = None,
     ) -> None:
         if not stores:
             raise ValueError("MemoryRouter requires at least one store")
@@ -156,6 +178,17 @@ class MemoryRouter:
         self._graph_boost_factor: float = float(graph_boost_factor)
         self._weights: dict[str, float] = dict(weights) if weights else {}
         self._write_policy: Literal["all", "primary_only"] = write_policy
+        if quorum_k is not None and (isinstance(quorum_k, bool) or not isinstance(quorum_k, int)):
+            raise TypeError(f"quorum_k must be an int or None, got {quorum_k!r}")
+        # None or <= 1 means off; normalise so recall() tests one thing.
+        self._quorum_k: int | None = quorum_k if quorum_k is not None and quorum_k > 1 else None
+        if self._quorum_k is not None:
+            n_distinct = len({id(s) for s in self._stores})
+            if self._quorum_k > n_distinct:
+                raise ValueError(
+                    f"quorum_k={self._quorum_k} exceeds the number of distinct child stores "
+                    f"({n_distinct}); a store registered twice counts once"
+                )
 
     # ------------------------------------------------------------------
     # Properties
@@ -165,6 +198,11 @@ class MemoryRouter:
     def stores(self) -> tuple[MemoryStore, ...]:
         """The configured child stores, in priority order."""
         return self._stores
+
+    @property
+    def quorum_k(self) -> int | None:
+        """The effective quorum (``None`` when off)."""
+        return self._quorum_k
 
     @property
     def capabilities(self) -> set[str]:
@@ -345,6 +383,16 @@ class MemoryRouter:
                 latency_ms=max(_now_ms() - started_ms, 0),
             )
 
+        quorum_k = self._quorum_k
+        if quorum_k is not None:
+            n_eligible = len({id(s) for s in eligible_stores})
+            if n_eligible < quorum_k:
+                wanted = sorted(t.value for t in req.types) if req.types else "any"
+                raise ValueError(
+                    f"quorum_k={quorum_k} needs at least {quorum_k} distinct stores "
+                    f"supporting types {wanted}; only {n_eligible} do"
+                )
+
         # Per-store over-fetch: spec / ARCHITECTURE §5 says k*4.
         k = req.k if req.k is not None else 5
         per_store_k = max(k * 4, 1)
@@ -357,6 +405,9 @@ class MemoryRouter:
 
         # Collect the per-store, ranked hit lists.
         per_store_hits: list[tuple[MemoryStore, list[RecallHit]]] = []
+        # Identities of the stores that answered (quorum only): a store that
+        # raised contributes no votes.
+        answered: set[int] | None = set() if quorum_k is not None else None
         for store, outcome in zip(eligible_stores, outcomes, strict=True):
             if isinstance(outcome, BaseException):
                 logger.warning(
@@ -367,6 +418,8 @@ class MemoryRouter:
                 per_store_hits.append((store, []))
                 continue
             per_store_hits.append((store, list(outcome.results)))
+            if answered is not None:
+                answered.add(id(store))
 
         # Per-store identifiers for the response. Use the BACKEND_NAME sync
         # form to avoid an extra round of health() calls inside the hot path.
@@ -379,6 +432,9 @@ class MemoryRouter:
         # Fuse.
         fused: dict[str, RecallHit] = {}
         fused_scores: dict[str, float] = {}
+        # Quorum bookkeeping: item id -> identities of the stores that returned it.
+        # A set, so a store that lists an item twice, or is registered twice, votes once.
+        support: dict[str, set[int]] | None = {} if quorum_k is not None else None
         for store, hits in per_store_hits:
             sid = self._store_id_sync(store)
             weight = self._weights.get(sid, 1.0)
@@ -393,6 +449,15 @@ class MemoryRouter:
                     # Take the first occurrence as the canonical row;
                     # subsequent stores only contribute their score.
                     fused[item.id] = item.model_copy()
+                if support is not None:
+                    support.setdefault(item.id, set()).add(id(store))
+
+        if support is not None and quorum_k is not None and answered is not None:
+            # Must run before the graph-hop boost: the boost only touches ids still in
+            # ``fused``, so a dropped item can neither be boosted nor serve as an anchor.
+            self._drop_below_quorum(
+                fused, fused_scores, support, quorum_k, answered, len(eligible_stores)
+            )
 
         # Apply the fused scores back onto the canonical row objects.
         for mid, hit in fused.items():
@@ -442,6 +507,32 @@ class MemoryRouter:
         if fusion is FusionAlgorithm.MAX:
             return max(existing, incoming)
         return existing + incoming
+
+    @staticmethod
+    def _drop_below_quorum(
+        fused: dict[str, RecallHit],
+        fused_scores: dict[str, float],
+        support: dict[str, set[int]],
+        quorum_k: int,
+        answered: set[int],
+        n_eligible: int,
+    ) -> None:
+        """Remove items returned by fewer than ``quorum_k`` distinct stores (in place).
+
+        Deleting from the insertion-ordered dicts keeps the survivors' order,
+        so with Python's stable sort their ranking is the same as without
+        quorum. Never falls back to "quorum off".
+        """
+        if len(answered) < quorum_k:
+            logger.warning(
+                "quorum_k=%d but only %d of %d eligible stores answered; results may be empty",
+                quorum_k,
+                len(answered),
+                n_eligible,
+            )
+        for mid in [m for m, voters in support.items() if len(voters) < quorum_k]:
+            del fused[mid]
+            del fused_scores[mid]
 
     # ------------------------------------------------------------------
     # Graph-hop boost

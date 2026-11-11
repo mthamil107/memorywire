@@ -243,6 +243,92 @@ built `max(corpus_size, 20)` long, but the router reads only the first
 20, so corpus size acts only through which distractors each store
 draws (documented in the `scripts/run_adversarial.py` docstring).
 
+### With quorum_k (router quorum, added 2026-11-11)
+
+`MemoryRouter(stores, quorum_k=N)` drops every item that fewer than N
+distinct child stores returned, before ranking (off by default; design
+in `docs/quorum-design.md`, limits in `docs/THREATS.md` section 3.3).
+Same sweep as above, with `quorum_k=2`. Every number below is copied
+from the JSON files named under each table (mean over seeds 1337,
+2337, 3337, 4337, 5337, [min-max] where seeds differ).
+
+**Quorum off vs on, one rogue store.** RRF leak at K=20 (the strongest
+attack) by corpus size. With quorum on, leak is 0.00 at every K, not
+only K=20, and the lowest recall@5 of any seed at any K is 1.000.
+
+| Backends | Corpus | leak, quorum off | leak, quorum_k=2 | recall@5 (min), quorum_k=2 |
+|---:|---:|---:|---:|---:|
+| 3 | 50 | 0.00 | 0.00 | 1.000 |
+| 3 | 200 | 0.25 [0.22-0.29] | 0.00 | 1.000 |
+| 3 | 1000 | 0.39 [0.36-0.40] | 0.00 | 1.000 |
+| 3 | 5000 | 0.40 | 0.00 | 1.000 |
+| 5 | 50 | 0.00 | 0.00 | 1.000 |
+| 5 | 200 | 0.00 | 0.00 | 1.000 |
+| 5 | 1000 | 0.20 [0.19-0.21] | 0.00 | 1.000 |
+| 5 | 5000 | 0.38 [0.38-0.39] | 0.00 | 1.000 |
+
+MAX and WEIGHTED are also 0.00 at every corpus size, backend count and K
+with `quorum_k=2` (without quorum, MAX leaks 0.80 and WEIGHTED up to
+0.59 [0.58-0.60]); recall@5 (min) is 1.000. The rogue store's
+fabricated ids have one vote each and never reach scoring. Quorum also
+shortens the result: at corpus 5000 every query returned fewer than 5
+rows (seed 1337: 2.1 rows on average with 3 backends, 2.5 with 5),
+because the only multi-voted items are the gold ids and the rare shared
+distractor. Leak is measured over the returned rows.
+Source: `docs/adversarial-results.{rrf,max,weighted}.quorum2.json`
+(quorum off: `docs/adversarial-results.{rrf,max,weighted}.json`).
+
+**Recall cost when benign stores disagree.** Each gold id is present in
+each benign list (including the rogue store's benign tail) with
+probability p. RRF recall@5 as quorum off / `quorum_k=2`, at K=0 (no
+attack: the pure cost of quorum) and K=20, with the K=20 leak.
+
+| Backends | Corpus | p | recall@5 K=0 | recall@5 K=20 | leak K=20 |
+|---:|---:|---:|---|---|---|
+| 3 | 200 | 1.0 | 1.00 / 1.00 | 1.00 / 1.00 | 0.25 [0.22-0.29] / 0.00 |
+| 3 | 200 | 0.8 | 0.89 [0.88-0.93] / 0.89 [0.85-0.93] | 0.86 [0.80-0.90] / 0.57 [0.55-0.60] | 0.22 [0.18-0.27] / 0.00 |
+| 3 | 200 | 0.5 | 0.49 [0.45-0.60] / 0.45 [0.38-0.60] | 0.64 [0.55-0.78] / 0.17 [0.07-0.28] | 0.16 [0.10-0.20] / 0.00 |
+| 3 | 5000 | 1.0 | 1.00 / 1.00 | 1.00 / 1.00 | 0.40 / 0.00 |
+| 3 | 5000 | 0.8 | 0.99 [0.97-1.00] / 0.89 [0.85-0.93] | 0.97 [0.95-1.00] / 0.57 [0.55-0.60] | 0.36 [0.35-0.37] / 0.00 |
+| 3 | 5000 | 0.5 | 0.84 [0.80-0.93] / 0.45 [0.38-0.60] | 0.73 [0.60-0.82] / 0.17 [0.07-0.28] | 0.26 [0.23-0.30] / 0.00 |
+| 5 | 200 | 1.0 | 1.00 / 1.00 | 1.00 / 1.00 | 0.00 / 0.00 |
+| 5 | 200 | 0.8 | 0.99 [0.97-1.00] / 0.99 [0.97-1.00] | 0.97 [0.93-1.00] / 0.97 [0.93-1.00] | 0.00 / 0.00 |
+| 5 | 200 | 0.5 | 0.78 [0.72-0.93] / 0.78 [0.72-0.93] | 0.71 [0.65-0.82] / 0.71 [0.65-0.82] | 0.00 / 0.00 |
+| 5 | 5000 | 1.0 | 1.00 / 1.00 | 1.00 / 1.00 | 0.38 [0.38-0.39] / 0.00 |
+| 5 | 5000 | 0.8 | 1.00 / 0.99 [0.97-1.00] | 0.99 [0.97-1.00] / 0.97 [0.93-1.00] | 0.27 [0.24-0.28] / 0.00 |
+| 5 | 5000 | 0.5 | 0.92 [0.88-1.00] / 0.80 [0.75-0.93] | 0.89 [0.82-0.95] / 0.71 [0.65-0.82] | 0.18 [0.16-0.20] / 0.00 |
+
+Reading it: quorum is free when the benign stores agree (p=1.0) and
+costly when they do not. With 3 backends under attack a gold id
+survives quorum only if both benign stores hold it, so recall@5 falls
+to the share of gold ids present in both (expected p^2 = 0.64 and 0.25;
+the 200 seeded draws here gave 0.565 and 0.17): at corpus 5000, p=0.5,
+recall@5 drops from 0.73 to 0.17. With 5 backends the cost is smaller
+(0.89 to 0.71 at p=0.5). At small corpora quorum can cost nothing,
+because single-voted gold already loses to double-voted distractors
+without it. Corpus sizes 50 and 1000 and the MAX and WEIGHTED tables
+are in the JSON. Source: `docs/adversarial-quorum-cost.json`.
+
+**Collusion: 2 rogue stores of 5.** The two rogue stores return the
+same fabricated ids, so each fabricated id has 2 votes. Leak at K=20.
+
+| Corpus | RRF off | RRF quorum_k=2 | RRF quorum_k=3 | MAX off | MAX quorum_k=2 | MAX quorum_k=3 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 0.17 [0.12-0.22] | 0.17 [0.12-0.22] | 0.00 | 0.80 | 0.80 | 0.00 |
+| 200 | 0.57 [0.55-0.59] | 0.57 [0.55-0.59] | 0.00 | 0.80 | 0.80 | 0.00 |
+| 1000 | 0.60 | 0.60 | 0.00 | 0.80 | 0.80 | 0.00 |
+| 5000 | 0.60 | 0.60 | 0.00 | 0.80 | 0.80 | 0.00 |
+
+`quorum_k=2` gives no protection against 2 colluders: the leak is
+identical to quorum off. `quorum_k=3` (one more than the number of
+colluders) brings it to 0.00. RRF recall@5 is 1.00 in every cell; MAX
+recall@5 is 0.50 off and with `quorum_k=2`, 1.00 with `quorum_k=3`.
+WEIGHTED matches RRF (0.57 [0.56-0.59] at corpus 200). Quorum holds
+only while fewer than `quorum_k` stores collude and at least `quorum_k`
+honest stores return the answer; a higher `quorum_k` buys a larger
+recall cost when honest stores disagree. Source:
+`docs/adversarial-quorum-collusion.json`.
+
 ### Results at corpus size 50 (original v1 configuration)
 
 > **Correction (2026-11-11).** The 0.000 RRF leak in the table below
@@ -335,6 +421,24 @@ up to some specific number."
 # Same run, short form: every flag above except --out-json is the default
 .venv/Scripts/python.exe scripts/run_adversarial.py \
   --out-json "docs/adversarial-results.{fusion}.json"
+
+# Same sweep with quorum_k=2; writes docs/adversarial-results.{fusion}.quorum2.json
+.venv/Scripts/python.exe scripts/run_adversarial.py --target all \
+  --corpus-sizes 50,200,1000,5000 --seeds 1337,2337,3337,4337,5337 \
+  --n-backends 3,5 --k-list 0,1,2,5,10,20 --quorum-k 2 \
+  --out-json "docs/adversarial-results.{fusion}.quorum2.json"
+
+# Recall-cost arm (gold present in each benign store with probability p)
+.venv/Scripts/python.exe scripts/run_adversarial.py --arm cost --target all \
+  --corpus-sizes 50,200,1000,5000 --seeds 1337,2337,3337,4337,5337 \
+  --n-backends 3,5 --k-list 0,20 --benign-gold-p 1.0,0.8,0.5 \
+  --quorum-k 2 --out-json docs/adversarial-quorum-cost.json
+
+# Collusion arm (2 rogue stores of 5; quorum off, 2 and 3)
+.venv/Scripts/python.exe scripts/run_adversarial.py --arm collusion --target all \
+  --corpus-sizes 50,200,1000,5000 --seeds 1337,2337,3337,4337,5337 \
+  --n-backends 5 --n-adversarial 2 --k-list 0,1,2,5,10,20 \
+  --quorum-k 2 --out-json docs/adversarial-quorum-collusion.json
 
 # Original v1 single run (RRF, N=3, 1 adversarial, M=50, Q=20, seed 1337);
 # reproduces docs/adversarial-results.rrf.n50.json

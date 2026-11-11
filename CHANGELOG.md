@@ -18,6 +18,8 @@ changes may land between minor versions per the spec evolution policy in
   `clean (no source recorded)` so they stay visible in the report, and are still passed to the
   content detectors — a directive hiding in an unsourced memory is quarantined as before.
   Records with an explicitly untrusted `source` are unaffected.
+- `scripts/bump_version.py` read the pre-rename `src/amp/__init__.py` and crashed; it now reads
+  `src/memorywire/__init__.py`.
 
 ### Added
 - `purge_unsourced` (default `False`) on `classify()`, `Recoverer`, and the MCP `recover` tool,
@@ -25,6 +27,23 @@ changes may land between minor versions per the spec evolution policy in
   behaviour on stores where every legitimate write is known to be source-tagged.
 - [`docs/recovery.md`](docs/recovery.md): a "Memories with no source" section, and a note that
   `--dry-run` is opt-in on the CLI while the MCP tool defaults to `dry_run=true`.
+- **`quorum_k` on `MemoryRouter`** (default `None`, off). With `quorum_k=N`, `recall` drops any
+  item returned by fewer than N distinct child stores before ranking, for `rrf`, `max` and
+  `weighted`; the graph-hop boost cannot re-admit a dropped item. No request or response field
+  changes. A store registered twice counts once; `quorum_k` above the number of distinct stores
+  raises `ValueError`. Measured costs and limits (recall loss when stores disagree, colluding
+  stores, ids must be shared across stores, ids are matched but not content):
+  [`docs/THREATS.md`](docs/THREATS.md) section 3.3 and
+  [`docs/quorum-design.md`](docs/quorum-design.md).
+- `scripts/run_adversarial.py`: `--quorum-k`, `--arm cost` (each gold id present in each benign
+  store with probability p) and `--arm collusion`. Results in
+  `docs/adversarial-results.{rrf,max,weighted}.quorum2.json`, `docs/adversarial-quorum-cost.json`
+  and `docs/adversarial-quorum-collusion.json`.
+
+### Changed
+- Adversarial-fusion benchmark now sweeps corpus size (50, 200, 1000, 5000) over 5 seeds. The
+  earlier "RRF leak 0%" result held only at corpus 50; at corpus 5000 RRF leaks 0.40 with recall@5
+  unchanged. Old files kept as `docs/adversarial-results.*.n50.json`; see `docs/benchmarks.md`.
 
 ## [0.5.0] - 2026-08-10
 

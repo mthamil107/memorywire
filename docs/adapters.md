@@ -30,6 +30,16 @@ class MemoryStore(Protocol):
 e.g. `{"semantic", "episodic", "fts", "vector", "graph"}`. The memory router
 uses this to skip stores that don't support a given operation.
 
+### Ids and router quorum
+
+`MemoryRouter(quorum_k=N)` counts how many child stores returned the same
+`RecallHit.id`. It only helps if your adapter reports the same id as the other
+stores for the same memory (for example replicas, or ids assigned upstream).
+Adapters that mint their own id on `remember`, as sqlite-vec and pgvector do,
+will never agree with another store, and quorum drops their results. Each
+adapter instance registered with the router is one vote. See
+[`quorum-design.md`](quorum-design.md).
+
 ## Checklist
 
 1. Implement the Protocol in `src/memorywire/store/<backend>.py`.

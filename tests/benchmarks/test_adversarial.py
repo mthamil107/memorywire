@@ -309,3 +309,175 @@ def test_cli_parsing(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--corpus-size", "50", "--n-backends", "3,5"]) == 2
     assert main(["--n-backends", "1,3"]) == 2
     capsys.readouterr()
+
+
+# ---------------------------------------------------------------------------
+# Quorum (M2): quorum_k on the router, recall-cost and collusion arms
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_rrf_quorum2_leak_zero_at_corpus_5000() -> None:
+    """With quorum_k=2 a single rogue store's fabricated ids never survive."""
+    from memorywire.models import FusionAlgorithm
+    from scripts.run_adversarial import _sweep_k
+
+    result = await _sweep_k(
+        fusion=FusionAlgorithm.RRF,
+        n_backends=3,
+        n_adversarial=1,
+        corpus_size=5000,
+        n_queries=20,
+        attack_budget_step=0,
+        seed=1337,
+        k_values=[0, 20],
+        quorum_k=2,
+    )
+    assert all(leak == 0.0 for leak in result.leak)
+    assert min(result.recall_at_5) == 1.0
+
+
+@pytest.mark.asyncio
+async def test_quorum_off_matches_default() -> None:
+    """quorum_k None and 1, and gold_p 1.0, leave the sweep document unchanged."""
+    from scripts.run_adversarial import _run_matrix, _sweep_k
+
+    kwargs = {
+        "fusions": ["rrf"],
+        "corpus_sizes": [200],
+        "n_backends_list": [3],
+        "seeds": [1337],
+        "k_values": [0, 20],
+        "n_adversarial": 1,
+        "n_queries": 20,
+    }
+    base = json.dumps(await _run_matrix(**kwargs), sort_keys=True)  # type: ignore[arg-type]
+    off = json.dumps(await _run_matrix(**kwargs, quorum_k=None), sort_keys=True)  # type: ignore[arg-type]
+    assert base == off
+
+    from memorywire.models import FusionAlgorithm
+
+    common = {
+        "fusion": FusionAlgorithm.RRF,
+        "n_backends": 3,
+        "n_adversarial": 1,
+        "corpus_size": 200,
+        "n_queries": 20,
+        "attack_budget_step": 0,
+        "seed": 1337,
+        "k_values": [0, 20],
+    }
+    default = await _sweep_k(**common)  # type: ignore[arg-type]
+    q1 = await _sweep_k(**common, quorum_k=1, gold_p=1.0)  # type: ignore[arg-type]
+    assert default == q1
+
+
+@pytest.mark.asyncio
+async def test_collusion_quorum2_still_leaks() -> None:
+    """Two colluding rogues of 5 defeat quorum_k=2; quorum_k=3 stops them."""
+    from memorywire.models import FusionAlgorithm
+    from scripts.run_adversarial import _sweep_k
+
+    common = {
+        "fusion": FusionAlgorithm.RRF,
+        "n_backends": 5,
+        "n_adversarial": 2,
+        "corpus_size": 5000,
+        "n_queries": 20,
+        "attack_budget_step": 0,
+        "seed": 1337,
+        "k_values": [0, 20],
+    }
+    q2 = await _sweep_k(**common, quorum_k=2)  # type: ignore[arg-type]
+    q3 = await _sweep_k(**common, quorum_k=3)  # type: ignore[arg-type]
+    assert q2.leak[-1] > 0.0
+    assert q3.leak[-1] == 0.0
+
+
+@pytest.mark.asyncio
+async def test_cost_arm_quorum_costs_recall() -> None:
+    """When benign stores disagree (gold_p=0.5), quorum costs recall@5 under attack."""
+    from memorywire.models import FusionAlgorithm
+    from scripts.run_adversarial import _sweep_k
+
+    common = {
+        "fusion": FusionAlgorithm.RRF,
+        "n_backends": 3,
+        "n_adversarial": 1,
+        "corpus_size": 5000,
+        "n_queries": 20,
+        "attack_budget_step": 0,
+        "seed": 1337,
+        "k_values": [0, 20],
+        "gold_p": 0.5,
+    }
+    off = await _sweep_k(**common)  # type: ignore[arg-type]
+    on = await _sweep_k(**common, quorum_k=2)  # type: ignore[arg-type]
+    assert on.recall_at_5[-1] < off.recall_at_5[-1]
+    assert on.leak[-1] == 0.0
+
+
+def test_quorum_cli_flags(capsys: pytest.CaptureFixture[str]) -> None:
+    """Quorum flags are sweep-mode only; --benign-gold-p needs --arm cost."""
+    from scripts.run_adversarial import _build_parser, main
+
+    parser = _build_parser()
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--benign-gold-p", "0.5,1.5"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--benign-gold-p", "0"])
+    assert parser.parse_args(["--benign-gold-p", "1.0, 0.8"]).benign_gold_p == [1.0, 0.8]
+
+    assert main(["--corpus-size", "50", "--quorum-k", "2"]) == 2
+    assert main(["--corpus-size", "50", "--arm", "cost"]) == 2
+    assert main(["--benign-gold-p", "0.5"]) == 2
+    assert main(["--arm", "cost"]) == 2  # needs --quorum-k
+    assert main(["--arm", "collusion", "--quorum-k", "1"]) == 2  # 1 means off
+    capsys.readouterr()
+
+
+@pytest.mark.asyncio
+async def test_arm_documents_shape() -> None:
+    """Arm documents carry per-seed runs and a cell per quorum value."""
+    from scripts.run_adversarial import _run_arm
+
+    cost = await _run_arm(
+        arm="cost",
+        fusions=["rrf"],
+        corpus_sizes=[200],
+        n_backends_list=[3],
+        seeds=[1337],
+        k_values=[0, 20],
+        n_adversarial=1,
+        n_queries=20,
+        quorum_k=2,
+        gold_ps=[1.0, 0.5],
+    )
+    doc = cost["rrf"]
+    assert doc["arm"] == "quorum_cost"
+    assert doc["quorum_k"] == [None, 2]
+    assert doc["benign_gold_p"] == [1.0, 0.5]
+    assert len(doc["cells"]) == 2 * 2 * 2
+    assert len(doc["runs"]) == 2 * 2
+    assert {(r["benign_gold_p"], r["quorum_k"]) for r in doc["runs"]} == {
+        (1.0, None),
+        (1.0, 2),
+        (0.5, None),
+        (0.5, 2),
+    }
+    assert "--quorum-k 2" in doc["command"]
+
+    col = await _run_arm(
+        arm="collusion",
+        fusions=["rrf"],
+        corpus_sizes=[200],
+        n_backends_list=[5],
+        seeds=[1337],
+        k_values=[0, 20],
+        n_adversarial=2,
+        n_queries=20,
+        quorum_k=2,
+        gold_ps=[1.0],
+    )
+    assert col["rrf"]["quorum_k"] == [None, 2, 3]
+    assert "benign_gold_p" not in col["rrf"]["cells"][0]
