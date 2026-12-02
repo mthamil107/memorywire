@@ -102,3 +102,9 @@ docs/demos/*.db
 docs/demos/*.db-journal
 docs/demos/*.db-wal
 docs/demos/*.db-shm
+
+# receipt signing keys (memorywire v0.2 sleep receipts) -- never commit a real key
+*.pem
+!*.pem.example
+receipt_signing_key*
+!receipt_signing_key*.example

@@ -36,7 +36,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-sqlite-vec = ["sqlite-vec>=0.1.6", "sentence-transformers>=3.0"]
+sqlite-vec = ["sqlite-vec>=0.1.6", "sentence-transformers>=3.0", "cryptography>=42"]
 mem0       = ["mem0ai>=0.1.40"]
 letta      = ["letta-client>=0.5"]
 cognee     = ["cognee>=1.1"]

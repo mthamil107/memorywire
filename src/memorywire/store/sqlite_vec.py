@@ -46,9 +46,10 @@ from __future__ import annotations
 import contextlib
 import json
 import sqlite3
+import threading
 import time
 import uuid
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 from types import TracebackType
 from typing import Any, Final
@@ -81,6 +82,10 @@ from memorywire.provenance import (
     least_trusted,
     merge_lineage,
 )
+from memorywire.receipts import chain as audit_chain
+from memorywire.receipts.canonical import canonical as _canonical
+from memorywire.receipts.canonical import sha256_hex as _sha256_hex
+from memorywire.receipts.models import AuditEvent
 from memorywire.store.base import Capability
 
 # ---------------------------------------------------------------------------
@@ -131,6 +136,36 @@ def _load_metadata(raw: str | None) -> dict[str, Any] | None:
     except json.JSONDecodeError:
         return None
     return loaded if isinstance(loaded, dict) else None
+
+
+def leaf_from_row(
+    memory_id: str,
+    content: str | None,
+    source: str | None,
+    metadata: str | None,
+    deleted_at: int | None,
+) -> dict[str, Any]:
+    """Receipt leaf for one stored row (hashes only)."""
+    meta = _load_metadata(metadata) or {}
+    merged_from = meta.get(MERGED_FROM_KEY, [])
+    return {
+        "id": memory_id,
+        "content_sha256": _sha256_hex(content.encode("utf-8")) if content is not None else None,
+        "source": source,
+        "deleted": deleted_at is not None,
+        "merged_from_sha256": _sha256_hex(_canonical(merged_from)),
+    }
+
+
+def missing_leaf(memory_id: str) -> dict[str, Any]:
+    """Leaf for a row that no longer exists (hard delete)."""
+    return {
+        "id": memory_id,
+        "content_sha256": None,
+        "source": None,
+        "deleted": True,
+        "merged_from_sha256": _sha256_hex(_canonical([])),
+    }
 
 
 def _fts_quote(query: str) -> str:
@@ -218,6 +253,8 @@ class SqliteVecStore:
         # Loading further extensions on this connection is a footgun for users;
         # re-disable now that vec0 is in.
         self._conn.enable_load_extension(False)
+        self._tx_lock = threading.RLock()
+        self._audit_listener: Callable[[AuditEvent], None] | None = None
 
         # WAL gives concurrent readers + one writer at the same time. Not
         # supported for :memory: dbs (silently kept as "memory" journal mode).
@@ -403,13 +440,72 @@ class SqliteVecStore:
               payload      TEXT NOT NULL,
               result       TEXT,
               approved_by  TEXT,
-              approval_at  INTEGER
+              approval_at  INTEGER,
+              prev_hash    TEXT,
+              this_hash    TEXT
             )
             """,
         ]
-        with self._conn:
+        with self._tx():
             for stmt in ddl:
                 self._conn.execute(stmt)
+            # Older databases predate the hash chain; add the columns in place.
+            # Their existing rows keep NULL hashes (the "unchained prefix").
+            audit_chain.ensure_chain_columns(self._conn)
+
+    # ------------------------------------------------------------------
+    # Transactions and audit hook
+    # ------------------------------------------------------------------
+
+    @contextlib.contextmanager
+    def _tx(self) -> Iterator[None]:
+        """Run the block in one ``BEGIN IMMEDIATE`` transaction.
+
+        The connection is in autocommit mode (``isolation_level=None``), so
+        ``with self._conn:`` alone does not open a transaction. Nested calls
+        join the outer transaction. Any exception rolls everything back,
+        including the audit row, and is re-raised.
+        """
+        with self._tx_lock:
+            if self._conn.in_transaction:
+                yield
+                return
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
+            else:
+                self._conn.execute("COMMIT")
+
+    def set_audit_listener(self, fn: Callable[[AuditEvent], None] | None) -> None:
+        """Register a callback that receives every chained audit row.
+
+        The callback runs inside the mutation's transaction; if it raises,
+        the mutation and its audit row roll back.
+        """
+        self._audit_listener = fn
+
+    def row_leaves(self, ids: Iterable[str]) -> list[dict[str, Any]]:
+        """Receipt leaves for ``ids`` (soft-deleted rows included), sorted by id.
+
+        A hard-deleted id yields ``content_sha256=None`` and ``deleted=True``.
+        Leaves carry hashes, never floats or timestamps.
+        """
+        wanted = sorted(set(ids))
+        out: dict[str, dict[str, Any]] = {}
+        if wanted:
+            placeholders = ",".join("?" * len(wanted))
+            for r in self._conn.execute(
+                f"SELECT id, content, source, metadata, deleted_at FROM memories "
+                f"WHERE id IN ({placeholders})",
+                wanted,
+            ):
+                out[r["id"]] = leaf_from_row(
+                    r["id"], r["content"], r["source"], r["metadata"], r["deleted_at"]
+                )
+        return [out.get(i) or missing_leaf(i) for i in wanted]
 
     # ------------------------------------------------------------------
     # Audit
@@ -424,21 +520,39 @@ class SqliteVecStore:
         memory_id: str | None,
         payload: Mapping[str, Any] | dict[str, Any],
         result: Mapping[str, Any] | dict[str, Any] | None = None,
-    ) -> None:
-        """Append a row to ``audit_log``. Best-effort, no exception escape."""
-        self._conn.execute(
-            "INSERT INTO audit_log(ts, operation, agent_id, user_id, memory_id, payload, result) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                _now_ms(),
-                operation,
-                agent_id,
-                user_id,
-                memory_id,
-                json.dumps(payload, default=str),
-                json.dumps(result, default=str) if result is not None else None,
-            ),
-        )
+    ) -> int:
+        """Append a hash-chained row to ``audit_log`` and return its id.
+
+        Fail-closed: raises on failure, and the enclosing ``_tx()``
+        transaction rolls back the mutation together with the audit row.
+        """
+        payload_text = json.dumps(payload, default=str)
+        result_text = json.dumps(result, default=str) if result is not None else None
+        with self._tx():
+            audit_id, this_hash = audit_chain.append_audit(
+                self._conn,
+                ts=_now_ms(),
+                operation=operation,
+                agent_id=agent_id,
+                user_id=user_id,
+                memory_id=memory_id,
+                payload_text=payload_text,
+                result_text=result_text,
+            )
+            listener = self._audit_listener
+            if listener is not None:
+                listener(
+                    AuditEvent(
+                        audit_id=audit_id,
+                        operation=operation,
+                        agent_id=agent_id,
+                        memory_id=memory_id,
+                        payload=json.loads(payload_text),
+                        result=json.loads(result_text) if result_text is not None else {},
+                        this_hash=this_hash,
+                    )
+                )
+        return audit_id
 
     # ------------------------------------------------------------------
     # remember
@@ -462,7 +576,7 @@ class SqliteVecStore:
         metadata_json = json.dumps(req.metadata) if req.metadata is not None else None
         confidence = req.confidence if req.confidence is not None else 1.0
 
-        with self._conn:
+        with self._tx():
             cursor = self._conn.execute(
                 """
                 INSERT INTO memories(
@@ -723,7 +837,7 @@ class SqliteVecStore:
         hard = bool(req.hard_delete)
         now = _now_ms()
 
-        with self._conn:
+        with self._tx():
             if target_ids:
                 placeholders = ",".join("?" * len(target_ids))
                 # Resolve rowids before deletes for vec/fts maintenance.
@@ -807,10 +921,13 @@ class SqliteVecStore:
 
         now = _now_ms()
         merged_count = 0
+        deleted_ids: list[str] = []
+        lineage_result: dict[str, Any] = {}
 
-        with self._conn:
+        with self._tx():
             if strategy is MergeStrategy.KEEP_CANONICAL:
                 merged_count = self._soft_delete_rows(duplicate_rows, now)
+                deleted_ids = [r["id"] for r in duplicate_rows]
 
             elif strategy is MergeStrategy.KEEP_HIGHEST_CONFIDENCE:
                 all_rows = canonical_rows + duplicate_rows
@@ -824,6 +941,7 @@ class SqliteVecStore:
                     )
                     losers = [r for r in all_rows if r["id"] != winner["id"]]
                     merged_count = self._soft_delete_rows(losers, now)
+                    deleted_ids = [r["id"] for r in losers]
 
             elif strategy is MergeStrategy.MERGE_CONTENT:
                 # Pick a survivor: prefer a row that resolved as canonical;
@@ -898,6 +1016,16 @@ class SqliteVecStore:
                     (survivor["rowid"], merged_content),
                 )
                 merged_count = self._soft_delete_rows(losers, now)
+                deleted_ids = [r["id"] for r in losers]
+                # Lineage goes into the chained audit row so receipts can be
+                # rebuilt from the log, not only from mutable row metadata.
+                lineage_result = {
+                    "survivor_id": survivor["id"],
+                    "parent_ids": [r["id"] for r in ordered_parents],
+                    "parent_sources": [r["source"] for r in ordered_parents],
+                    "merged_source": merged_source,
+                    "merged_from": list(merged_from),
+                }
 
             self._audit(
                 "merge",
@@ -905,7 +1033,12 @@ class SqliteVecStore:
                 user_id=None,
                 memory_id=req.canonical,
                 payload=req.model_dump(mode="json", exclude_none=True),
-                result={"merged_count": merged_count, "strategy_used": strategy.value},
+                result={
+                    "merged_count": merged_count,
+                    "strategy_used": strategy.value,
+                    "deleted_ids": deleted_ids,
+                    **lineage_result,
+                },
             )
 
         return MergeResponse(
@@ -1001,7 +1134,7 @@ class SqliteVecStore:
 
         where_sql = " AND ".join(clauses)
 
-        with self._conn:
+        with self._tx():
             target_rows = list(
                 self._conn.execute(
                     f"SELECT id, metadata FROM memories WHERE {where_sql}",
@@ -1048,7 +1181,11 @@ class SqliteVecStore:
                 user_id=None,
                 memory_id=None,
                 payload=req.model_dump(mode="json", exclude_none=True),
-                result={"matched_count": len(target_ids), "action_taken": action.value},
+                result={
+                    "matched_count": len(target_ids),
+                    "action_taken": action.value,
+                    "expired_ids": target_ids,
+                },
             )
 
         return ExpireResponse(
