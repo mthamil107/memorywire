@@ -8,6 +8,25 @@ changes may land between minor versions per the spec evolution policy in
 
 ## [Unreleased]
 
+### Sleep receipts
+- Added a hash chain on `audit_log` (`prev_hash`, `this_hash` columns). Existing databases are
+  migrated in place; older rows keep NULL hashes and are reported as an unchained prefix.
+- Added signed epoch receipts (`memorywire.receipt/1`, Ed25519, JSONL), emitted once per
+  consolidation pass when a `ReceiptBuilder` is attached to the transformer.
+- Added the `memorywire.receipts` package and a verifier CLI:
+  `python -m memorywire.receipts keygen` and `python -m memorywire.receipts verify`.
+- Changed `remember`, `merge`, `forget` and `expire`, and the recall-path audit writes, in the
+  sqlite-vec adapter to run under `BEGIN IMMEDIATE`, so they are all-or-nothing. Before, the connection ran in autocommit and a
+  failed audit insert left the mutation committed.
+- Changed the audit append to fail closed: an audit write error now rolls back the operation.
+- Added `SqliteVecStore.set_audit_listener`, and lineage fields in the logged `merge` and
+  `expire` results (`deleted_ids`, `parent_ids`, `parent_sources`, `merged_source`,
+  `merged_from`, `expired_ids`).
+- Added `scripts/tamper_suite.py`, which measures detection and false-alarm rates.
+- Known limits: tail truncation of the audit log is not detected without an external anchor;
+  only the sqlite-vec adapter is chained. See `docs/THREATS.md` section 3.4.
+- Design and schema: `docs/spec/v0.2-consolidate.md`.
+
 ### Fixed
 - **`recover` no longer purges memories that have no `source`.** An absent `source` was
   normalised to `"unknown"`, failed the trusted-set membership test, and was classified

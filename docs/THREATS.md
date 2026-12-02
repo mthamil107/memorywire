@@ -280,15 +280,42 @@ dedicated audit row with the reviewer's identity Ã¢â‚¬â€ `approve()`,
 response as JSON, so a `forget` that bypasses the audit path leaves a
 structurally detectable gap.
 
-**Residual risk:** SQLite is a single file with filesystem semantics Ã¢â‚¬â€
-anyone with write access can `DELETE FROM audit_log` or mutate rows. memorywire
-enforces append-only at the code layer, not the DB layer. No hash chain,
-no external timestamping, no row signatures.
+**Built in v0.2 (sqlite-vec adapter only):**
 
-**v0.2 hardening:** Merkle-chained audit rows (`audit_log.prev_hash`
-column) so tampering breaks the chain; periodic export to an
-append-only object store (S3 object-lock); a read-only DB role for the
-UI connection.
+- Hash chain on `audit_log`: `prev_hash` and `this_hash` columns. Editing a row
+  or deleting a row in the middle breaks the chain, and the verifier reports it.
+- Merge, forget and expire are now all-or-nothing (`BEGIN IMMEDIATE`). The
+  audit append is fail-closed: if it fails, the mutation rolls back.
+- Signed epoch receipts (Ed25519, one per consolidation pass) in a
+  `receipts.jsonl` file, and a verifier
+  (`python -m memorywire.receipts verify`) that checks the chain, the
+  signatures, coverage, merge lineage and forget validation. See
+  [`docs/spec/v0.2-consolidate.md`](spec/v0.2-consolidate.md).
+
+**Residual risk:** SQLite is a single file with filesystem semantics &mdash;
+anyone with write access can `DELETE FROM audit_log` or mutate rows. The chain
+and receipts make that tamper-evident, not impossible. What remains:
+
+- **Tail truncation.** Without an external anchor, deleting the last audit
+  rows, together with the last receipt lines, is not detected. Deletion inside
+  the open epoch is not detected either. Closing this needs the chain head
+  exported to a place the agent cannot write (for example S3 object-lock).
+- **Signing key.** If the key is readable by the process an attacker controls,
+  that attacker can forge receipts.
+- **Other writers.** UI and seed-script writes to `audit_log` are not routed
+  through the chained append in v0.2. Such rows
+  show up as `CHAIN_UNCHAINED_ROW`.
+- **Other adapters.** The pgvector, mem0, Letta and Cognee adapters are not
+  chained.
+- **Rule correctness.** A receipt shows the merge rule ran. It does not show
+  the rule is right.
+- **Forget does not reach merged-away rows.** `forget` only selects live rows,
+  so a parent that was soft-deleted by a merge is skipped silently and its
+  content remains in the survivor. Forgetting a source after it has been merged
+  needs a cascade (v0.3).
+
+**Still planned:** periodic export of the chain head to an append-only object
+store, and a read-only DB role for the UI connection.
 
 ### 3.5 Cross-tenant leakage / IDOR
 

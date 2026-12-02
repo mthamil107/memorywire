@@ -363,6 +363,8 @@ Kill triggers and pivots: [`docs/kickoff/PROJECT-PLAN.md`](docs/kickoff/PROJECT-
 
 memorywire is in early v0 development. Report vulnerabilities privately via GitHub's "Report a vulnerability" feature on the repo Security tab, or via the contact in [`SECURITY.md`](SECURITY.md) &mdash; not through public issues. Scope, supported versions, and disclosure timing are documented there. The host application is responsible for authentication and transport security; memorywire delegates these by design.
 
+Consolidation passes can now emit signed receipts. A receipt records which merge rule (least-trusted source) ran over which rows, and which memories were forgotten. A verifier checks the audit log and the merge lineage against the receipts and reports tampering with receipted rows and the audit log, rule violations, and merged rows that still descend from a forgotten memory. Forgetting a memory that has already been merged away is not yet cascaded; see THREATS 3.4. This speaks to two gaps raised in a recent survey of agent memory: validating that a forget took effect, and attesting the provenance of memory operations. It covers sqlite-vec only. It makes tampering visible but does not prevent it, and without an external copy of the chain head it cannot detect deletion at the tail of the log. See [`docs/spec/v0.2-consolidate.md`](docs/spec/v0.2-consolidate.md).
+
 ## Contributing
 
 Spec edits, new adapters, and bug fixes welcome. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/adapters.md`](docs/adapters.md). Conventional Commits; one concern per PR.
