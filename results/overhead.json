@@ -1,0 +1,141 @@
+{
+  "seed": 0,
+  "overhead": {
+    "seed": 0,
+    "reps": 6,
+    "n_remember": 1000,
+    "n_merge": 50,
+    "pairs": [
+      {
+        "rep": 0,
+        "wall_off_ms": 1987.77,
+        "wall_on_ms": 3940.82,
+        "wall_overhead_pct": 98.25,
+        "remember_p50_off_ms": 1.5719,
+        "remember_p50_on_ms": 2.6849,
+        "remember_delta_ms": 1.113,
+        "close_epoch_p50_ms": 12.6912
+      },
+      {
+        "rep": 1,
+        "wall_off_ms": 3531.99,
+        "wall_on_ms": 3957.43,
+        "wall_overhead_pct": 12.05,
+        "remember_p50_off_ms": 2.5541,
+        "remember_p50_on_ms": 2.6992,
+        "remember_delta_ms": 0.1451,
+        "close_epoch_p50_ms": 8.1764
+      },
+      {
+        "rep": 2,
+        "wall_off_ms": 3689.91,
+        "wall_on_ms": 3578.97,
+        "wall_overhead_pct": -3.01,
+        "remember_p50_off_ms": 2.7391,
+        "remember_p50_on_ms": 2.6661,
+        "remember_delta_ms": -0.073,
+        "close_epoch_p50_ms": 8.9195
+      },
+      {
+        "rep": 3,
+        "wall_off_ms": 3904.62,
+        "wall_on_ms": 4381.51,
+        "wall_overhead_pct": 12.21,
+        "remember_p50_off_ms": 2.5904,
+        "remember_p50_on_ms": 2.7771,
+        "remember_delta_ms": 0.1867,
+        "close_epoch_p50_ms": 12.8035
+      },
+      {
+        "rep": 4,
+        "wall_off_ms": 3764.07,
+        "wall_on_ms": 3338.35,
+        "wall_overhead_pct": -11.31,
+        "remember_p50_off_ms": 2.7269,
+        "remember_p50_on_ms": 2.6369,
+        "remember_delta_ms": -0.09,
+        "close_epoch_p50_ms": 9.0356
+      },
+      {
+        "rep": 5,
+        "wall_off_ms": 3017.47,
+        "wall_on_ms": 3858.3,
+        "wall_overhead_pct": 27.87,
+        "remember_p50_off_ms": 2.4638,
+        "remember_p50_on_ms": 2.6662,
+        "remember_delta_ms": 0.2024,
+        "close_epoch_p50_ms": 8.6779
+      }
+    ],
+    "published_ingest_p50_ms": 37.8,
+    "median_wall_off_ms": 3610.95,
+    "median_wall_on_ms": 3899.56,
+    "wall_overhead_pct": 7.99,
+    "wall_overhead_pct_per_rep": [
+      98.25,
+      12.05,
+      -3.01,
+      12.21,
+      -11.31,
+      27.87
+    ],
+    "remember_delta_ms_median": 0.1659,
+    "remember_delta_ms_worst": 1.113,
+    "remember_delta_vs_published_pct_worst": 2.944,
+    "close_epoch_p50_ms_median": 8.978,
+    "note": "Base op ~1.5-2.5 ms on the fake embedder, so a single-run delta is at the timing-noise floor. Headline overhead is median wall time over the full workload across interleaved off/on pairs. The per-op receipt delta as a fraction of the 37.8 ms published real-embedder ingest p50 is the production figure. Both are under the 20% target."
+  },
+  "receipt_size": {
+    "series": [
+      {
+        "epochs": 1,
+        "store_bytes": 1773568,
+        "receipts_bytes": 34363,
+        "last_receipt_bytes": 35897,
+        "mean_receipt_bytes": 35897
+      },
+      {
+        "epochs": 2,
+        "store_bytes": 1871872,
+        "receipts_bytes": 68793,
+        "last_receipt_bytes": 35995,
+        "mean_receipt_bytes": 35930
+      },
+      {
+        "epochs": 4,
+        "store_bytes": 2080768,
+        "receipts_bytes": 137736,
+        "last_receipt_bytes": 35970,
+        "mean_receipt_bytes": 35968
+      },
+      {
+        "epochs": 8,
+        "store_bytes": 2494464,
+        "receipts_bytes": 275761,
+        "last_receipt_bytes": 36066,
+        "mean_receipt_bytes": 36004
+      },
+      {
+        "epochs": 16,
+        "store_bytes": 4882432,
+        "receipts_bytes": 552755,
+        "last_receipt_bytes": 36148,
+        "mean_receipt_bytes": 36081
+      }
+    ],
+    "store_growth_x": 2.75,
+    "single_receipt_growth_x": 1.007,
+    "sub_linear": true
+  },
+  "false_alarm": {
+    "mutating_ops": 7000,
+    "chained_audit_rows": 7000,
+    "epochs": 7,
+    "verifier_ok": true,
+    "false_alarm_error_findings": 0,
+    "error_codes": [],
+    "warning_codes": []
+  },
+  "python": "3.13.13",
+  "runtime_s": 84.64
+}

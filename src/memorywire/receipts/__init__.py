@@ -24,6 +24,12 @@ if TYPE_CHECKING:
         load_public_key,
         save_private_key,
     )
+    from memorywire.receipts.forget_validation import (
+        ForgetValidationReport,
+        MergePairOutcome,
+        forget_validation,
+        forget_validation_conn,
+    )
     from memorywire.receipts.verifier import Finding, VerifyReport, verify_chain, verify_conn
 
 _LAZY: dict[str, str] = {
@@ -40,15 +46,23 @@ _LAZY: dict[str, str] = {
     "VerifyReport": "verifier",
     "verify_chain": "verifier",
     "verify_conn": "verifier",
+    "ForgetValidationReport": "forget_validation",
+    "MergePairOutcome": "forget_validation",
+    "forget_validation": "forget_validation",
+    "forget_validation_conn": "forget_validation",
 }
 
 __all__ = [
     "AuditEvent",
     "Finding",
+    "ForgetValidationReport",
+    "MergePairOutcome",
     "Receipt",
     "ReceiptBuilder",
     "VerifyReport",
     "build_receipt",
+    "forget_validation",
+    "forget_validation_conn",
     "generate_key",
     "key_id",
     "load_private_key",

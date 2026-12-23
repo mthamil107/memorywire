@@ -1,0 +1,64 @@
+{
+  "seed": 0,
+  "trials": 100,
+  "ops_per_day_model": 1000,
+  "tamper_class": "e (tail truncation + replay of rolled-back receipts)",
+  "detection": {
+    "max_audit_id": 353,
+    "by_k": {
+      "1": {
+        "trials": 100,
+        "chain_only": 0,
+        "receipts": 0,
+        "receipts_plus_anchor": 100
+      },
+      "10": {
+        "trials": 100,
+        "chain_only": 0,
+        "receipts": 0,
+        "receipts_plus_anchor": 100
+      },
+      "100": {
+        "trials": 100,
+        "chain_only": 0,
+        "receipts": 0,
+        "receipts_plus_anchor": 100
+      }
+    }
+  },
+  "exposure_window": [
+    {
+      "cadence": "per-tick",
+      "interval": "every mutating op",
+      "exposure_window_rows": 0,
+      "boundary_check": {
+        "window_rows": 0,
+        "at_window_missed": true,
+        "beyond_window_caught": true
+      }
+    },
+    {
+      "cadence": "hourly",
+      "interval": "hourly",
+      "exposure_window_rows": 42,
+      "boundary_check": {
+        "window_rows": 42,
+        "anchor_at": 311,
+        "at_window_missed": true,
+        "beyond_window_caught": true
+      }
+    },
+    {
+      "cadence": "nightly",
+      "interval": "nightly",
+      "exposure_window_rows": 1000,
+      "boundary_check": {
+        "window_rows": 1000,
+        "note": "window exceeds store; boundary not exercised"
+      }
+    }
+  ],
+  "python": "3.13.13",
+  "sqlite_version": "3.50.4",
+  "runtime_s": 29.6
+}
