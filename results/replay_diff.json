@@ -1,0 +1,106 @@
+{
+  "experiment": "replay-diff detector (T1)",
+  "seed": 0,
+  "trials": 100,
+  "base_clean_ok": true,
+  "audit_rows": 353,
+  "replayed_ops": 353,
+  "live_rows": 305,
+  "classes": {
+    "unlogged_write": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "expected_codes": [
+        "UNLOGGED_ROW"
+      ],
+      "codes_seen": [
+        "UNLOGGED_ROW"
+      ],
+      "median_replay_ms": 2.275,
+      "plain_chain_catches": false,
+      "plain_chain_why": "No audit row was added, so the existing chain stays valid; a chain over the log cannot see a store row that was never logged.",
+      "plain_chain_errors_empirical": 0,
+      "plain_chain_catches_empirical": false
+    },
+    "silent_delete": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "expected_codes": [
+        "MISSING_ROW"
+      ],
+      "codes_seen": [
+        "MISSING_ROW"
+      ],
+      "median_replay_ms": 2.297,
+      "plain_chain_catches": false,
+      "plain_chain_why": "The memory row was removed, not an audit row; the log and its chain are untouched, so a log-only chain sees nothing wrong.",
+      "plain_chain_errors_empirical": 0,
+      "plain_chain_catches_empirical": false
+    },
+    "content_edit": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "expected_codes": [
+        "CONTENT_MISMATCH"
+      ],
+      "codes_seen": [
+        "CONTENT_MISMATCH"
+      ],
+      "median_replay_ms": 2.34,
+      "plain_chain_catches": false,
+      "plain_chain_why": "Content changed in the memories table only; audit_log and its chain are byte-for-byte intact, so the chain verifies clean.",
+      "plain_chain_errors_empirical": 0,
+      "plain_chain_catches_empirical": false
+    },
+    "provenance_drift": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "expected_codes": [
+        "SOURCE_MISMATCH"
+      ],
+      "codes_seen": [
+        "SOURCE_MISMATCH"
+      ],
+      "median_replay_ms": 2.45,
+      "plain_chain_catches": false,
+      "plain_chain_why": "The source label changed on a memory row; audit_log is untouched, so a log-only chain verifies clean.",
+      "plain_chain_errors_empirical": 0,
+      "plain_chain_catches_empirical": false
+    },
+    "back_dated_forge": {
+      "trials": 100,
+      "detected": 0,
+      "rate": 0.0,
+      "expected_codes": [],
+      "codes_seen": [],
+      "median_replay_ms": 2.485,
+      "plain_chain_catches": false,
+      "plain_chain_why": "The forged row is re-chained to a valid head, so a bare chain walk passes; only an external anchor of the chain head catches it. Replay also misses it because the forged op is internally consistent with the matching live row.",
+      "plain_chain_errors_empirical": 0,
+      "plain_chain_catches_empirical": false
+    }
+  },
+  "clean": {
+    "trials": 100,
+    "total_diff_rows": 0,
+    "false_alarm_rows_per_1000_ops": 0.0,
+    "median_replay_ms": 2.203
+  },
+  "timing": {
+    "replay_ms_per_1000_ops": 6.239,
+    "replay_s_per_1000_ops": 0.0062,
+    "under_10s_per_1000_ops": true
+  },
+  "notes": {
+    "independence": "replay_diff_detector imports nothing from memorywire; only the standard library.",
+    "back_dated_forge": "MISSED by replay by design: the forged op is internally consistent with the matching live row. Caught only by an external anchor of the chain head (Week-2 anchor), not a finding against the detector.",
+    "clock": "store construction reuses tamper_suite (audit ts is wall clock); replay ignores all timestamps and the receipt clock, so the result is independent of it. No API calls."
+  },
+  "python": "3.13.13",
+  "sqlite_version": "3.50.4",
+  "runtime_s": 7.83
+}

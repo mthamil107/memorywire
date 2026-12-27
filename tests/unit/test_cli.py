@@ -266,6 +266,14 @@ def test_cli_remember_prints_id() -> None:
     assert "id=" in out
 
 
+def test_cli_remember_passes_source_through() -> None:
+    """``--source`` reaches the store's RememberRequest (provenance audit row)."""
+    url = "mock://store-source"
+    code, _out, _err = _run_cli(["remember", "page text", "--source", "web_page", "--store", url])
+    assert code == 0
+    assert _MOCK_REGISTRY[url].remember_calls[-1].source == "web_page"
+
+
 def test_cli_recall_json_output_parses() -> None:
     """``amp recall ... --json`` emits a parseable JSON object."""
     # Seed by remembering first.

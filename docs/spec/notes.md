@@ -102,6 +102,13 @@ The deliverable lists response schemas only for `remember`, `recall`,
 guess. Adapters returning per-store result aggregates will conform once
 v0.x adds them.
 
+**v0.2 addendum.** The *logged* audit result for these operations gains lineage
+fields so the hash chain covers lineage (see `docs/spec/v0.2-consolidate.md`).
+`merge` logs `deleted_ids`, and for `merge_content` also `survivor_id`,
+`parent_ids`, `parent_sources`, `merged_source` and `merged_from`. `expire` logs
+`expired_ids`. This is the audit-log record, not a wire response schema. The
+wire responses stay unspecified.
+
 ## Spec ambiguities / bugs noticed in `docs/kickoff/memorywire-SPEC-v0.md`
 
 These were not modified (the kickoff doc is read-only for this phase);

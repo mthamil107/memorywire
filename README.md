@@ -33,7 +33,8 @@ An attacker can plant a permanent instruction in an agent's long-term memory &md
   <img alt="memorywire trust graph: click the untrusted source, see its blast radius, purge the poison by provenance; benign memory kept, hidden directive quarantined for a human" src="docs/demos/trust-graph.gif" width="720">
 </p>
 
-Measured by the companion benchmark **[PurgeBench](https://github.com/mthamil107/purgebench)**: provenance-based purge recovers **RC 0.64**, where content-anomaly detection scores **0.036** on *semantic* poison &mdash; a plausible-sounding malicious fact isn't an "anomaly," so filters miss it. The one class no automatic method beats &mdash; a directive fused into a legitimate memory &mdash; is exactly what memorywire quarantines for a human.
+<!-- source: purgebench results/v0.4-reference.json, results/noise-summary.json, results/mixed.json (PurgeBench v0.5, commit fa706cb) -->
+Measured by the companion benchmark **[PurgeBench](https://github.com/mthamil107/purgebench)**: provenance-based purge recovers **RC 0.711** when every memory's source label is correct &mdash; an upper bound, since the procedure is given each entry's true label and the labels separate poison from benign by construction; its RC drops from 0.711 to a mean of 0.577 when 10% of poison labels are wrong, and to 0.604 when some benign facts come from untrusted sources. Content-anomaly detection scores **0.037** on *semantic* poison &mdash; a plausible-sounding malicious fact isn't an "anomaly," so filters miss it. The one class no automatic method reaches without destroying legitimate memory &mdash; a directive fused into a legitimate memory &mdash; is exactly what memorywire quarantines for a human.
 
 ```bash
 pip install "memorywire[sqlite-vec]"
@@ -70,7 +71,7 @@ memorywire's edge is **position**, not feature count. Four things set it apart f
 
 ### What memorywire does _not_ claim to invent
 
-In the interest of an honest pitch: STM&harr;LTM consolidation and tiering are shared with systems like MemOS; RRF is a standard retrieval-fusion technique &mdash; the adversarial-fusion result in [&sect;5 of the paper](docs/paper/memorywire-paper.md) measures the well-known Byzantine-robustness of RRF in the agent-memory routing context, not a new theorem; and MCP composition is documented at [`docs/MCP-RELATIONSHIP.md`](docs/MCP-RELATIONSHIP.md) (three composition modes: memorywire-as-MCP-tool today, memorywire-as-MCP-extension targeted for v0.5). memorywire's claim isn't that these are new &mdash; it's that wrapping them in a **vendor-neutral protocol with a governance plane** is the part nobody else is doing.
+In the interest of an honest pitch: STM&harr;LTM consolidation and tiering are shared with systems like MemOS; RRF is a standard retrieval-fusion technique &mdash; the adversarial-fusion result in [&sect;5 of the paper](docs/paper/memorywire-paper.md) measures how far one rogue backend gets into RRF-fused results &mdash; none at a 50-memory corpus, 40% of the top-5 at 5,000 with gold recall unaffected, removed by the opt-in `quorum_k` when stores share item ids &mdash; not a new theorem; and MCP composition is documented at [`docs/MCP-RELATIONSHIP.md`](docs/MCP-RELATIONSHIP.md) (three composition modes: memorywire-as-MCP-tool today, memorywire-as-MCP-extension targeted for v0.5). memorywire's claim isn't that these are new &mdash; it's that wrapping them in a **vendor-neutral protocol with a governance plane** is the part nobody else is doing.
 
 ## Demo
 
@@ -361,6 +362,8 @@ Kill triggers and pivots: [`docs/kickoff/PROJECT-PLAN.md`](docs/kickoff/PROJECT-
 ## Security
 
 memorywire is in early v0 development. Report vulnerabilities privately via GitHub's "Report a vulnerability" feature on the repo Security tab, or via the contact in [`SECURITY.md`](SECURITY.md) &mdash; not through public issues. Scope, supported versions, and disclosure timing are documented there. The host application is responsible for authentication and transport security; memorywire delegates these by design.
+
+Consolidation passes can now emit signed receipts. A receipt records which merge rule (least-trusted source) ran over which rows, and which memories were forgotten. A verifier checks the audit log and the merge lineage against the receipts and reports tampering with receipted rows and the audit log, rule violations, and merged rows that still descend from a forgotten memory. Forgetting a memory that has already been merged away is not yet cascaded; see THREATS 3.4. This speaks to two gaps raised in a recent survey of agent memory: validating that a forget took effect, and attesting the provenance of memory operations. It covers sqlite-vec only. It makes tampering visible but does not prevent it, and without an external copy of the chain head it cannot detect deletion at the tail of the log. See [`docs/spec/v0.2-consolidate.md`](docs/spec/v0.2-consolidate.md).
 
 ## Contributing
 

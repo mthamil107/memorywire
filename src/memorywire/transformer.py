@@ -45,12 +45,16 @@ from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from types import TracebackType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from memorywire.models import MemoryType, RememberRequest, RememberResponse
 from memorywire.store.base import MemoryStore
+
+if TYPE_CHECKING:
+    from memorywire.receipts.builder import ReceiptBuilder
+    from memorywire.receipts.models import Receipt
 
 logger = logging.getLogger(__name__)
 
@@ -124,12 +128,15 @@ class TickResult:
     errors:
         ``(item_id, exception_repr)`` pairs for items that raised during
         consolidation. Such items stay in STM so a later tick can retry.
+    receipt:
+        Signed receipt for this pass when a ``receipt_builder`` is attached.
     """
 
     consolidated: int = 0
     evicted: int = 0
     skipped: int = 0
     errors: list[tuple[str, str]] = field(default_factory=list)
+    receipt: Receipt | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +198,7 @@ class STMToLTMTransformer:
         on_consolidate: OnConsolidateFn | None = None,
         scorer: ScorerFn | None = None,
         clock: ClockFn | None = None,
+        receipt_builder: ReceiptBuilder | None = None,
     ) -> None:
         self._target: MemoryStore = target
         self._cadence_seconds: float = float(cadence_seconds)
@@ -200,6 +208,11 @@ class STMToLTMTransformer:
         self._on_consolidate: OnConsolidateFn | None = on_consolidate
         self._scorer: ScorerFn = scorer if scorer is not None else self._default_scorer
         self._clock: ClockFn = clock if clock is not None else time.time
+        # Optional: one signed receipt per tick. The builder takes the
+        # transformer's clock when it has none of its own.
+        self._receipt_builder: ReceiptBuilder | None = receipt_builder
+        if receipt_builder is not None and receipt_builder.clock is None:
+            receipt_builder.clock = self._clock
 
         # The buffer itself. Deque gives O(1) push and arbitrary remove via
         # rebuild — we don't expect deletions in the hot path because tick
@@ -300,6 +313,28 @@ class STMToLTMTransformer:
     # ------------------------------------------------------------------
 
     async def tick(self) -> TickResult:
+        """Run one consolidation pass; with a receipt builder, wrap it in an epoch."""
+        builder = self._receipt_builder
+        if builder is None:
+            return await self._tick_pass()
+        builder.begin_epoch()
+        result: TickResult | None = None
+        try:
+            result = await self._tick_pass()
+        finally:
+            try:
+                receipt = builder.close_epoch()
+            except Exception:
+                if result is not None:
+                    raise
+                # A primary exception is already propagating; do not mask it.
+                logger.exception("close_epoch failed after a failed tick")
+            else:
+                if result is not None:
+                    result.receipt = receipt
+        return result
+
+    async def _tick_pass(self) -> TickResult:
         """Run a single consolidation pass over the current STM buffer.
 
         Algorithm:

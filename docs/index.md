@@ -6,7 +6,7 @@ Status: **v0 draft**, under active development.
 
 ## Where to start
 
-| If you want toâ€¦ | Read |
+| If you want to… | Read |
 |---|---|
 | Understand the wire format | [`spec/v0.md`](spec/v0.md) (published in Phase 1) |
 | Use memorywire in an app | [`getting-started.md`](getting-started.md) |

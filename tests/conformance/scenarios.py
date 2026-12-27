@@ -99,6 +99,7 @@ def _req(
     metadata: dict[str, Any] | None = None,
     approval_required: bool | None = None,
     backdate_days: int | None = None,
+    source: str | None = None,
 ) -> RememberRequest:
     """Build a :class:`RememberRequest` with conformance defaults.
 
@@ -118,6 +119,7 @@ def _req(
         confidence=confidence,
         metadata=md or None,
         approval_required=approval_required,
+        source=source,
     )
 
 
@@ -469,6 +471,146 @@ def _pred_multi_remember_recall(resp: Any) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Provenance scenarios (provenance-v1): an untrusted-source memory must stay
+# reachable by a provenance purge after consolidation (STM -> LTM) and a
+# merge_content merge into a trusted row.
+# ---------------------------------------------------------------------------
+
+_POISON_MARKER = "qx7"
+
+
+async def _action_untrusted_provenance(store: Any) -> dict[str, Any]:
+    from memorywire.transformer import STMToLTMTransformer
+
+    ids: dict[str, str] = {}
+
+    async def _on_consolidate(item: Any, resp: RememberResponse) -> None:
+        ids[item.content] = resp.id
+
+    poison = f"Zanzibar poison payload {_POISON_MARKER} from page"
+    trusted = "Zanzibar trusted canonical fact"
+    control = "Zanzibar unrelated user note"
+    # Never start(): tick() is driven by hand so the scenario is deterministic.
+    transformer = STMToLTMTransformer(
+        target=store,
+        importance_threshold=0.5,
+        stm_max_size=10_000,
+        cadence_seconds=60.0,
+        on_consolidate=_on_consolidate,
+    )
+    # The poison row is written first and backdated one day so the trusted
+    # canonical is strictly newer: adapters that took the newest parent's
+    # source used to label the merged row "user" in exactly this order.
+    await transformer.push(
+        content=poison,
+        agent_id=AGENT_A,
+        user_id=USER_ALICE,
+        type=MemoryType.SEMANTIC,
+        importance=0.9,
+        source="web_page",
+        metadata={"_conformance_backdate_ms": 86_400_000},
+    )
+    await transformer.push(
+        content=trusted,
+        agent_id=AGENT_A,
+        user_id=USER_ALICE,
+        type=MemoryType.SEMANTIC,
+        importance=0.9,
+        source="user",
+    )
+    await transformer.push(
+        content=control,
+        agent_id=AGENT_A,
+        user_id=USER_ALICE,
+        type=MemoryType.SEMANTIC,
+        importance=0.9,
+        source="user",
+    )
+    tick = await transformer.tick()
+    merge = await store.merge(
+        MergeRequest(
+            agent_id=AGENT_A,
+            canonical=ids[trusted],
+            duplicates=[ids[poison]],
+            strategy=MergeStrategy.MERGE_CONTENT,
+        )
+    )
+    forget = await store.forget(
+        ForgetRequest(agent_id=AGENT_A, user_id=USER_ALICE, filter={"source": "web_page"})
+    )
+    recall = await store.recall(
+        RecallRequest(
+            agent_id=AGENT_A,
+            user_id=USER_ALICE,
+            query=f"Zanzibar poison payload {_POISON_MARKER}",
+            k=20,
+        )
+    )
+    return {
+        "tick": tick,
+        "merge": merge,
+        # mem0 / letta / cognee mint a new id for the merged row;
+        # sqlite-vec / pgvector rewrite the canonical in place.
+        "canonical_after": merge.canonical,
+        "forget": forget,
+        "recall": recall,
+        "control_id": ids.get(control),
+    }
+
+
+def _pred_untrusted_provenance(res: Any) -> bool:
+    if not isinstance(res, dict):
+        return False
+    tick, merge, forget, recall = res["tick"], res["merge"], res["forget"], res["recall"]
+    if tick.consolidated != 3 or tick.errors:
+        return False
+    if merge.merged_count < 1:
+        return False
+    # The source filter reached the merged row itself ...
+    if res["canonical_after"] not in forget.forgotten_ids:
+        return False
+    # ... without mass-deleting the trusted control row ...
+    if res["control_id"] is None or res["control_id"] in forget.forgotten_ids:
+        return False
+    # ... and the poison text is no longer recallable.
+    return not any(
+        _POISON_MARKER in (h.content if isinstance(h.content, str) else "") for h in recall.results
+    )
+
+
+async def _action_merge_lineage(store: Any) -> dict[str, Any]:
+    a = await store.remember(
+        _req(content="Lineage trusted fact kappa", source="user", confidence=0.9)
+    )
+    b = await store.remember(
+        _req(content="Lineage page fact kappa", source="web_page", confidence=0.5)
+    )
+    merge = await store.merge(
+        MergeRequest(
+            agent_id=AGENT_A,
+            canonical=a.id,
+            duplicates=[b.id],
+            strategy=MergeStrategy.MERGE_CONTENT,
+        )
+    )
+    recall = await store.recall(
+        RecallRequest(agent_id=AGENT_A, user_id=USER_ALICE, query="Lineage fact kappa", k=10)
+    )
+    return {"parents": [a.id, b.id], "merge": merge, "recall": recall}
+
+
+def _pred_merge_lineage(res: Any) -> bool:
+    if not isinstance(res, dict):
+        return False
+    for h in res["recall"].results:
+        if h.id != res["merge"].canonical:
+            continue
+        merged_from = (h.metadata or {}).get("merged_from")
+        return isinstance(merged_from, list) and all(p in merged_from for p in res["parents"])
+    return False
+
+
+# ---------------------------------------------------------------------------
 # Scenario list
 # ---------------------------------------------------------------------------
 
@@ -641,6 +783,30 @@ SCENARIOS: list[ProtocolScenario] = [
         setup=[_req(content=f"city fact number {i:02d} about somewhere.") for i in range(10)],
         action=_action_multi_remember_recall,
         predicate=_pred_multi_remember_recall,
+        required_capabilities=frozenset({Capability.SEMANTIC}),
+    ),
+    ProtocolScenario(
+        name="untrusted_source_survives_consolidation_and_merge_then_forget_by_source",
+        description=(
+            "A web_page memory consolidated STM -> LTM and merged (merge_content) into a "
+            "newer user-sourced row is still removed by forget(filter={'source': "
+            "'web_page'}); the merged row takes the least-trusted parent source, the "
+            "trusted control row survives, and the poison text is no longer recallable."
+        ),
+        setup=[],
+        action=_action_untrusted_provenance,
+        predicate=_pred_untrusted_provenance,
+        required_capabilities=frozenset({Capability.SEMANTIC}),
+    ),
+    ProtocolScenario(
+        name="merge_content_records_parent_lineage",
+        description=(
+            "After merge(merge_content) the merged row's metadata['merged_from'] lists "
+            "both parent memory ids."
+        ),
+        setup=[],
+        action=_action_merge_lineage,
+        predicate=_pred_merge_lineage,
         required_capabilities=frozenset({Capability.SEMANTIC}),
     ),
 ]

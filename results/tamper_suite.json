@@ -1,0 +1,137 @@
+{
+  "seed": 0,
+  "trials": 100,
+  "classes": {
+    "a": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "median_verify_ms": 7.87,
+      "expected_codes": [
+        "AUDIT_RANGE_MISSING_ROWS",
+        "CHAIN_LINK_BROKEN"
+      ]
+    },
+    "b": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "median_verify_ms": 7.72,
+      "expected_codes": [
+        "SOURCE_MISMATCH",
+        "SOURCE_RELABELLED"
+      ]
+    },
+    "c": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "median_verify_ms": 7.72,
+      "expected_codes": [
+        "CONTENT_MISMATCH"
+      ]
+    },
+    "d": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "median_verify_ms": 7.86,
+      "expected_codes": [
+        "LINEAGE_METADATA_MISMATCH"
+      ]
+    },
+    "d'": {
+      "trials": 100,
+      "detected": 100,
+      "rate": 1.0,
+      "median_verify_ms": 7.1,
+      "expected_codes": [
+        "RECEIPT_BAD_SIGNATURE"
+      ]
+    },
+    "e1-chain-only": {
+      "trials": 100,
+      "detected": 0,
+      "rate": 0.0,
+      "median_verify_ms": 5.7,
+      "expected_codes": [
+        "CHAIN_HASH_MISMATCH",
+        "CHAIN_LINK_BROKEN"
+      ],
+      "by_k": {
+        "1": {
+          "trials": 40,
+          "detected": 0
+        },
+        "10": {
+          "trials": 34,
+          "detected": 0
+        },
+        "100": {
+          "trials": 26,
+          "detected": 0
+        }
+      }
+    },
+    "e1-receipts": {
+      "trials": 100,
+      "detected": 67,
+      "rate": 0.67,
+      "median_verify_ms": 7.69,
+      "expected_codes": [
+        "AUDIT_RANGE_MISSING_ROWS",
+        "CHAIN_HEAD_MISMATCH",
+        "RECEIPT_EPOCH_GAP"
+      ],
+      "by_k": {
+        "1": {
+          "trials": 33,
+          "detected": 0
+        },
+        "10": {
+          "trials": 30,
+          "detected": 30
+        },
+        "100": {
+          "trials": 37,
+          "detected": 37
+        }
+      }
+    },
+    "e2-replay": {
+      "trials": 100,
+      "detected": 0,
+      "rate": 0.0,
+      "median_verify_ms": 7.1,
+      "expected_codes": [
+        "AUDIT_RANGE_MISSING_ROWS",
+        "CHAIN_HEAD_MISMATCH",
+        "RECEIPT_EPOCH_GAP"
+      ],
+      "by_k": {
+        "1": {
+          "trials": 28,
+          "detected": 0
+        },
+        "10": {
+          "trials": 36,
+          "detected": 0
+        },
+        "100": {
+          "trials": 36,
+          "detected": 0
+        }
+      }
+    }
+  },
+  "clean": {
+    "trials": 100,
+    "false_alarms": 0,
+    "median_verify_ms": 7.95
+  },
+  "audit_rows": 353,
+  "receipts": 3,
+  "python": "3.13.13",
+  "sqlite_version": "3.50.4",
+  "runtime_s": 14.79
+}

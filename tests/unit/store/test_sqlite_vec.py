@@ -343,7 +343,12 @@ async def test_merge_content_concatenates(store: SqliteVecStore) -> None:
     assert "left" in survivor["content"] and "right" in survivor["content"]
     assert " | " in survivor["content"]
     merged_metadata = json.loads(survivor["metadata"])
-    assert merged_metadata == {"a": 1, "b": 2}
+    # Caller metadata is unioned; provenance lineage keys are added on top.
+    assert {k: v for k, v in merged_metadata.items() if not k.startswith("merged_")} == {
+        "a": 1,
+        "b": 2,
+    }
+    assert merged_metadata["merged_from"] == [a.id, b.id]
     assert survivor["confidence"] == pytest.approx(0.9)
 
 

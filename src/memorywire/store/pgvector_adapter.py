@@ -84,6 +84,12 @@ from memorywire.models import (
     RememberRequest,
     RememberResponse,
 )
+from memorywire.provenance import (
+    MERGED_FROM_KEY,
+    MERGED_SOURCES_KEY,
+    least_trusted,
+    merge_lineage,
+)
 from memorywire.store.base import Capability
 
 # Re-export the public sentinel from the sqlite-vec adapter so governance UIs
@@ -113,6 +119,14 @@ _IDENT_RE = __import__("re").compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 def _now_ms() -> int:
     """Return the current Unix time in milliseconds (memorywire timestamp format)."""
     return int(time.time() * 1000)
+
+
+def _row_get(row: Any, key: str) -> Any:
+    """Read ``key`` from an asyncpg Record or dict, ``None`` when absent."""
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return None
 
 
 def _validate_identifier(name: str, kind: str = "identifier") -> str:
@@ -884,15 +898,27 @@ class PgVectorStore:
                         best_confidence = row["confidence"] or 0.0
 
                 merged_content = " | ".join(contents)
+                # Provenance: least-trusted parent source plus lineage, written
+                # after the metadata union (see memorywire.provenance).
+                ordered_parents = [survivor, *sorted(losers, key=lambda r: r["created_at"] or 0)]
+                merged_source = least_trusted([_row_get(r, "source") for r in ordered_parents])
+                merged_from, merged_sources = merge_lineage(
+                    (r["id"], _row_get(r, "source"), self._coerce_metadata(r["metadata"]))
+                    for r in ordered_parents
+                )
+                merged_metadata[MERGED_FROM_KEY] = merged_from
+                merged_metadata[MERGED_SOURCES_KEY] = merged_sources
                 await conn.execute(
                     f"UPDATE {self._schema}.memories "
-                    f"SET content = $1, metadata = $2::jsonb, confidence = $3, updated_at = $4 "
+                    f"SET content = $1, metadata = $2::jsonb, confidence = $3, updated_at = $4, "
+                    f"source = $6 "
                     f"WHERE id = $5",
                     merged_content,
                     json.dumps(merged_metadata) if merged_metadata else "{}",
                     float(best_confidence),
                     now,
                     survivor["id"],
+                    merged_source,
                 )
                 merged_count = await self._soft_delete_ids(conn, [r["id"] for r in losers], now)
 
@@ -920,7 +946,7 @@ class PgVectorStore:
         Mirrors :class:`memorywire.store.sqlite_vec.SqliteVecStore._resolve_entity`.
         """
         rows = await conn.fetch(
-            f"SELECT id, content, metadata, confidence, created_at "
+            f"SELECT id, content, metadata, confidence, created_at, source "
             f"FROM {self._schema}.memories "
             f"WHERE agent_id = $1 AND id = $2 AND deleted_at IS NULL",
             agent_id,
@@ -929,7 +955,7 @@ class PgVectorStore:
         if rows:
             return list(rows)
         rows = await conn.fetch(
-            f"SELECT id, content, metadata, confidence, created_at "
+            f"SELECT id, content, metadata, confidence, created_at, source "
             f"FROM {self._schema}.memories "
             f"WHERE agent_id = $1 AND deleted_at IS NULL "
             f"AND metadata->>'entity_name' = $2",

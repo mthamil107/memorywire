@@ -89,6 +89,12 @@ from memorywire.models import (
     RememberRequest,
     RememberResponse,
 )
+from memorywire.provenance import (
+    MERGED_FROM_KEY,
+    MERGED_SOURCES_KEY,
+    least_trusted,
+    merge_lineage,
+)
 from memorywire.store.base import Capability
 
 if TYPE_CHECKING:  # pragma: no cover — typing-only.
@@ -844,12 +850,26 @@ class CogneeStore:
         }
         if max_conf is not None:
             merged_overlay["confidence"] = max_conf
-        if last_overlay.get("source") is not None:
-            merged_overlay["source"] = last_overlay.get("source")
+        # Provenance: the merged text comes from every parent, so take the
+        # least-trusted parent source (input order: canonical first) rather
+        # than the newest parent's, and record lineage after the union.
+        merged_source = least_trusted([rec.get("overlay", {}).get("source") for rec in records])
+        if merged_source is not None:
+            merged_overlay["source"] = merged_source
         if last_overlay.get("expires_at") is not None:
             merged_overlay["expires_at"] = last_overlay.get("expires_at")
-        if union_meta:
-            merged_overlay["metadata"] = union_meta
+        merged_from, merged_sources = merge_lineage(
+            (
+                str(rec.get("overlay", {}).get("id")),
+                rec.get("overlay", {}).get("source"),
+                rec.get("overlay", {}).get("metadata"),
+            )
+            for rec in records
+            if rec.get("overlay", {}).get("id") is not None
+        )
+        union_meta[MERGED_FROM_KEY] = merged_from
+        union_meta[MERGED_SOURCES_KEY] = merged_sources
+        merged_overlay["metadata"] = union_meta
         return " | ".join(pieces), merged_overlay
 
     async def expire(self, req: ExpireRequest) -> ExpireResponse:

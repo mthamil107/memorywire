@@ -1,8 +1,10 @@
 # LinkedIn launch post â€” corrected framing
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 This version is post-AI-feedback (May 31 review). The earlier draft
 implied research novelty on the adversarial-fusion experiment;
-Byzantine-robust aggregation is a real, well-developed field
+Byzantine-robust aggregation is a real, well-developed field <!-- stale-ok -->
 (Lamport/Pease/Shostak 1982, Blanchard et al. 2017's Krum,
 Yin et al. 2018, Pillutla et al. 2022) that memorywire's Â§5.2 measures
 *within* rather than discovers. So this post leads with the
@@ -71,9 +73,9 @@ past five.
 
 | Change | Why |
 |---|---|
-| Drops the word "novel" entirely | AI feedback (May 31): Byzantine-robust aggregation is the prior-art field for Â§5.2; "novel" overclaimed |
+| Drops the word "novel" entirely | AI feedback (May 31): Byzantine-robust aggregation is the prior-art field for Â§5.2; "novel" overclaimed | <!-- stale-ok -->
 | Adds "It is not a novel-research claim. It is a tool I needed for a real project and could not find. So I built it." as the second paragraph | Disarms the reviewer reflex; reframes contribution as engineering / OSS, not research; sells better on LinkedIn anyway |
-| Removes the "Adversarial-fusion experiment showing RRF holds" bullet | The implicit research framing on Â§5.2 is gone; the result still lives in the paper but doesn't need to lead on LinkedIn |
+| Removes the "Adversarial-fusion experiment showing RRF holds" bullet | The implicit research framing on Â§5.2 is gone; the result still lives in the paper but doesn't need to lead on LinkedIn | <!-- stale-ok -->
 | Keeps the Conformance / Threat-model / Microbench bullets | These are honest engineering deliverables; the conformance suite IS genuinely useful as protocol-validation evidence |
 | Closing line emphasises "compose with, not against" | Honest positioning on memorywire-vs-MCP and memorywire-vs-frameworks; consistent with docs/MCP-RELATIONSHIP.md |
 

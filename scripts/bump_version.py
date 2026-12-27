@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / ".github" / ".release-please-manifest.json"
-INIT_PY = ROOT / "src" / "amp" / "__init__.py"
+INIT_PY = ROOT / "src" / "memorywire" / "__init__.py"
 CITATION = ROOT / "CITATION.cff"
 
 SEMVER_RE = re.compile(

@@ -1,5 +1,7 @@
 # OWASP Agent Memory Guard — contribution/issue draft (POST THIS FIRST)
 
+> **Superseded figures (2026-11-11).** This file is kept as drafted. Some figures below were corrected in the memorywire paper revision: see `docs/paper/REVISION-v5.md`. Lines carrying superseded figures are marked `stale-ok`. If this draft has not been posted yet, update those figures before posting.
+
 Per the roadmap validation: **file this before the public announcement.** It reframes the PurgeBench
 result as a *contribution* to OWASP Agent Memory Guard (a benchmark to measure recovery), with the
 conflict of interest disclosed up front, so the maintainers meet the finding as collaborators — not
@@ -32,8 +34,8 @@ glad to contribute it (or a subset) upstream, or adapt it to your interfaces.
 
 **One result, stated carefully.** I ran Agent Memory Guard's **content detectors** as a recovery
 procedure (flag → forget anything they catch). On *semantic* poison — a plausible-sounding malicious
-"fact," not an injection signature — that path scored low (RC ≈ 0.036, near the do-nothing baseline),
-while purging by **provenance/source** scored highest (RC ≈ 0.64).
+"fact," not an injection signature — that path scored low (RC ≈ 0.036, near the do-nothing baseline), <!-- stale-ok -->
+while purging by **provenance/source** scored highest (RC ≈ 0.64). <!-- stale-ok -->
 
 **Important caveats so this is fair:**
 - This exercised **only the content detectors**, applied as a post-hoc cleaner. It did **not** use
